@@ -53,7 +53,7 @@ check("Danger and Success callouts", '<section class="callout c-danger"' in h an
 check("sources grouped, with dates; unsafe links become text, bare addresses get https",
       '<h3 class="srcg">Compliance</h3><ul class="srcs"><li><a href="https://www.ciro.ca/x">CIRO publication</a> <span class="acc">accessed 2026-11-21</span></li><li>Bad link <span class="acc">· kept as text</span></li>' in h
       and '<a href="https://example.org">Site</a>' in h and "javascript:" not in h.split("</script>", 1)[1])
-check("sticky section bar per tab, listing top-level sections", '<nav class="secbar" aria-label="Sections"><a href="#s-' in h and h.count('class="secbar"') == 1)
+check("the 1.2 sticky bar setting now gives the contents list (side rail or shortcut row)", '<div class="lay">\n<nav class="toc" aria-label="Contents"><p class="toch">Contents</p><ul><li><a href="#s-' in h and 'class="secbar"' not in h)
 check("small logo becomes the browser-tab icon", '<link rel="icon" href="data:image/png;base64,' in h.split("<body>")[0])
 
 # ---------------------------------------------------------------- reading in pieces
@@ -102,29 +102,33 @@ with sync_playwright() as p:
     check("issue #2: switching tabs in the preview stays in the preview", f.url.startswith("about:srcdoc#t-") and f.evaluate("()=>getComputedStyle(document.querySelectorAll('.panel')[1]).display") != "none", f.url)
     fr.locator(".tabbar a").nth(0).click(); page.wait_for_timeout(300)
     check("issue #2: and back to the first tab", f.evaluate("()=>getComputedStyle(document.querySelectorAll('.panel')[0]).display") != "none")
-    fr.locator(".secbar a").nth(1).click(); page.wait_for_timeout(300)
-    check("issue #2: section bar links work in the preview", f.url.startswith("about:srcdoc#s-"), f.url)
+    fr.locator(".toc a").nth(1).click(); page.wait_for_timeout(300)
+    check("issue #2: contents links work in the preview", f.url.startswith("about:srcdoc#s-"), f.url)
     page.click("#btn-preview")
     # options panel: turn settings on and off again; nothing is left behind
     page.evaluate("t=>window.__pde.load(t)", oh); page.click("#btn-options")
-    page.check("#opt-nav"); page.fill("#opt-eyebrow", "Brief"); page.fill("#opt-facts", "One\nTwo"); page.select_option("#opt-tsize", "large")
+    page.fill("#opt-eyebrow", "Brief"); page.fill("#opt-facts", "One\nTwo"); page.select_option("#opt-tsize", "large")
+    page.uncheck("#opt-prog"); page.uncheck("#opt-edit"); page.check("#opt-light"); page.click('#theme-seg [data-theme="light"]')
     on = data_of(page.evaluate("()=>window.__pde.build()"))["options"]
-    check("editor writes the title area and sticky bar settings", on.get("nav") is True and on.get("eyebrow") == "Brief" and on.get("facts") == ["One", "Two"] and on.get("titleSize") == "large", on)
-    page.uncheck("#opt-nav"); page.fill("#opt-eyebrow", ""); page.fill("#opt-facts", ""); page.select_option("#opt-tsize", "")
+    check("editor writes the title area and the 1.3 settings", on.get("eyebrow") == "Brief" and on.get("facts") == ["One", "Two"] and on.get("titleSize") == "large"
+          and on.get("progress") is False and on.get("edit") is False and on.get("font") == "system" and on.get("theme") == "light", on)
+    check("the editor follows the document theme", page.evaluate("document.documentElement.dataset.theme") == "light")
+    page.fill("#opt-eyebrow", ""); page.fill("#opt-facts", ""); page.select_option("#opt-tsize", "")
+    page.check("#opt-prog"); page.check("#opt-edit"); page.uncheck("#opt-light"); page.click('#theme-seg [data-theme="green"]')
     off = data_of(page.evaluate("()=>window.__pde.build()"))
     check("turning them off leaves no trace: same options and hash as before", off["options"] == od["options"] and off["rev"]["hash"] == od["rev"]["hash"], off["options"])
     check("the table of contents option is still there", page.is_checked("#opt-toc"))
     page.click("#btn-options")
     # build the three new blocks through the editor's forms
     page.click("#btn-new"); page.click('[data-tpl="blank"]'); page.fill("#doc-title", "Made in the editor")
-    page.click('[data-add="stats"]'); blk = page.locator(".block.stats")
+    add_block(page, "stats"); blk = page.locator(".block.stats")
     blk.locator(".erow input").nth(0).fill("42"); blk.locator(".erow input").nth(1).fill("Things counted")
-    page.click('[data-add="cards"]'); cb = page.locator(".block.cards")
-    cb.locator(".cardedit .row input").first.fill("First option"); cb.locator(".cardedit textarea").first.fill("**Bold** detail")
+    add_block(page, "cards"); cb = page.locator(".block.cards")
+    cb.locator('[aria-label="Card 1 title"]').fill("First option"); cb.locator(".cardedit textarea").first.fill("**Bold** detail")
     cb.locator("button", has_text="+ Tag").click(); cb.locator(".tg input").first.fill("High impact"); cb.locator(".tg select").first.select_option("good")
-    cb.locator("button", has_text="Add card").click(); cb.locator(".cardedit .row input").nth(1).fill("Second option")
+    cb.locator("button", has_text="Add card").click(); cb.locator('[aria-label="Card 2 title"]').fill("Second option")
     cb.locator('[aria-label="Move card 2 up"]').click()
-    page.click('[data-add="sources"]'); sb = page.locator(".block.sources")
+    add_block(page, "sources"); sb = page.locator(".block.sources")
     sb.locator('[aria-label="Source 1 title"]').fill("A source"); sb.locator('[aria-label="Source 1 address"]').fill("https://example.org/a")
     sb.locator('[aria-label="Source 1 date accessed"]').fill("2026-11-21"); sb.locator('[aria-label="Source 1 group"]').fill("Web")
     with page.expect_download() as dl: page.click("#btn-copy")
@@ -138,11 +142,12 @@ with sync_playwright() as p:
     # print and phone
     pv = b.new_page(viewport={"width": 1100, "height": 900}); pv.goto("file://" + T + "/report.helix.html")
     pv.emulate_media(media="print")
-    check("the sticky bar and AI panels are not printed", pv.evaluate("()=>getComputedStyle(document.querySelector('.secbar')).display") == "none")
+    check("the contents, tool row and AI panels are not printed", pv.evaluate("()=>[...document.querySelectorAll('.toc,.hxbar,.tabbar')].every(e=>getComputedStyle(e).display=='none')"))
     pv.emulate_media(media="screen"); pv.evaluate("()=>window.scrollTo(0,1400)")
-    check("the section bar sticks to the top while scrolling", abs(pv.evaluate("()=>document.querySelector('.secbar').getBoundingClientRect().top")) < 2)
+    check("on a narrower screen the shortcut row sticks just under the tabs while scrolling", 40 < pv.evaluate("()=>document.querySelector('.toc').getBoundingClientRect().top") < 64,
+          pv.evaluate("()=>document.querySelector('.toc').getBoundingClientRect().top"))
     ph = b.new_context(viewport={"width": 390, "height": 800}, is_mobile=True).new_page(); ph.goto("file://" + T + "/report.helix.html")
-    check("phone: no sideways scrolling with cards, stats and the section bar", ph.evaluate("document.documentElement.scrollWidth<=window.innerWidth+1"))
+    check("phone: no sideways scrolling with cards, stats and the shortcut row", ph.evaluate("document.documentElement.scrollWidth<=window.innerWidth+1"))
     check("no editor errors", not errs, errs)
     b.close()
 

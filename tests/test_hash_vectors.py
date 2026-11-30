@@ -52,6 +52,20 @@ cases = [
           {"id": "a5b6c7d8e9f0k", "type": "callout", "title": "Limit", "half": False, "tone": "danger", "text": "Never publish a rate."},
           {"id": "a6b7c8d9e0f1l", "type": "sources", "title": "Sources", "half": False, "items": [
               {"title": "CIRO", "url": "https://www.ciro.ca/", "accessed": "2026-11-21", "group": "Compliance", "note": ""}]}]}]}),
+    ("1.3 blocks and settings", "Theme, lightweight font, no progress bar or Edit button; steps, flow, bars, compare, copy, quote and verdict cards. "
+     "Settings added in 1.3 appear only when they differ from the default; a card's mark and tone and a cards block's grid only when used.",
+     {"title": "Review", "subtitle": "", "assets": {},
+      "options": dict(OPT, toc=True, theme="light", font="system", progress=False, edit=False),
+      "tabs": [{"id": "a1b2c3d4e5f6g", "title": "", "blocks": [
+          {"id": "a2b3c4d5e6f7h", "type": "steps", "title": "Journey", "half": False, "items": [{"when": "Round one", "title": "Diagnose", "body": "**Access** first."}]},
+          {"id": "a3b4c5d6e7f8i", "type": "flow", "title": "Engine", "half": False, "end": True, "items": [{"title": "Signals", "body": "Public"}, {"title": "Founder", "body": ""}]},
+          {"id": "a4b5c6d7e8f9j", "type": "bars", "title": "Engagement", "half": False, "items": [{"label": "Search", "value": "42.66 s", "note": ""}, {"label": "Social", "value": "2.77 s", "note": "255 sessions"}]},
+          {"id": "a5b6c7d8e9f0k", "type": "compare", "title": "Rules", "half": True, "items": [{"title": "Do", "body": "- Use tokens", "tone": "good"}, {"title": "Don\u2019t", "body": "- Add borders", "tone": "bad"}]},
+          {"id": "a6b7c8d9e0f1l", "type": "copy", "title": "Hook", "half": True, "text": "Ever wondered why?\n\n#Planning"},
+          {"id": "a7b8c9d0e1f2m", "type": "quote", "title": "", "half": False, "text": "Chat is for working.", "cite": "Guide"},
+          {"id": "a8b9c0d1e2f3n", "type": "cards", "title": "Options", "half": False, "numbered": False, "grid": True, "items": [
+              {"title": "Cockpit", "body": "", "tags": [{"text": "Recommend", "tone": "good"}], "mark": "V-04", "tone": "good"},
+              {"title": "Iframes", "body": "Blocked.", "tags": []}]}]}]}),
 ]
 
 vectors = []

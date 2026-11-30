@@ -173,9 +173,10 @@ def _ex_body(b, assets, paths):
     if t == "cards":
         out = []
         for it in b["items"]:
-            if not (trim(it["title"]) or trim(it["body"]) or it["tags"]):
+            if not (trim(it["title"]) or trim(it["body"]) or it["tags"] or trim(_s(it.get("mark")))):
                 continue
-            head = trim((str(len(out) + 1) + ". " if b["numbered"] else "") + trim(it["title"]))
+            mk = trim(_s(it.get("mark")))
+            head = trim((str(len(out) + 1) + ". " if b["numbered"] else "") + ("[" + mk + "] " if mk else "") + trim(it["title"]))
             out.append(("**" + _ex_plain(head) + "**" if head else "") + (("" if not head else " ") + "*" + " \u00b7 ".join(_ex_plain(trim(g["text"])) for g in it["tags"]) + "*" if it["tags"] else "")
                        + ("\n\n" + trim(it["body"]) if trim(it["body"]) else ""))
         return "\n\n".join(out)
@@ -190,6 +191,27 @@ def _ex_body(b, assets, paths):
                              + (" (accessed " + it["accessed"] + ")" if it["accessed"] else "") + (" - " + _ex_plain(trim(it["note"])) if trim(it["note"]) else ""))
             parts.append(("**" + _ex_plain(g) + "**\n\n" if g else "") + "\n".join(lines))
         return "\n\n".join(parts)
+    if t == "steps":
+        return "\n\n".join(("*" + _ex_plain(trim(it["when"])) + "*" if trim(it["when"]) else "") + (" " if trim(it["when"]) and trim(it["title"]) else "")
+                             + ("**" + _ex_plain(trim(it["title"])) + "**" if trim(it["title"]) else "") + ("\n\n" + trim(it["body"]) if trim(it["body"]) else "")
+                             for it in b["items"] if trim(it["when"]) or trim(it["title"]) or trim(it["body"]))
+    if t == "flow":
+        its = [it for it in b["items"] if trim(it["title"]) or trim(it["body"])]
+        return "\n".join(str(k + 1) + ". " + ("**" + _ex_plain(trim(it["title"])) + "**" if trim(it["title"]) else "") + (" - " if trim(it["title"]) and trim(it["body"]) else "")
+                         + _ex_plain(trim(it["body"])) for k, it in enumerate(its))
+    if t == "bars":
+        return "\n".join("- " + _ex_plain(trim(it["label"])) + ": **" + _ex_plain(trim(it["value"])) + "**" + (" (" + _ex_plain(trim(it["note"])) + ")" if trim(it["note"]) else "")
+                         for it in b["items"] if trim(it["label"]) or trim(it["value"]))
+    if t == "compare":
+        return "\n\n".join(("**" + _ex_plain(trim(it["title"])) + "**" if trim(it["title"]) else "") + ("\n\n" if trim(it["title"]) and trim(it["body"]) else "") + trim(it["body"])
+                             for it in b["items"] if trim(it["title"]) or trim(it["body"]))
+    if t == "copy":
+        c = _copy_text(b["text"])
+        f = "````" if "```" in c else "```"
+        return f + "\n" + c + "\n" + f if c else ""
+    if t == "quote":
+        ps = _ex_paras(b["text"])
+        return "\n>\n".join("> " + p for p in ps) + ("\n>\n> - " + _ex_plain(trim(b["cite"])) if ps and trim(b["cite"]) else "")
     if t == "text":
         return _ex_html(sanitize(b["html"]))
     if t == "markdown":
@@ -331,9 +353,21 @@ def spec_from_document(doc, assets, paths):
             o["text"] = b["text"]
         elif t in ("collapsible", "checklist", "stats", "sources"):
             o["items"] = b["items"]
-        elif t == "cards":
-            o["numbered"] = b["numbered"]
+        elif t in ("cards", "flow"):
+            if t == "cards":
+                o["numbered"] = b["numbered"]
+                if b.get("grid"):
+                    o["grid"] = True
+            else:
+                o["end"] = b["end"]
             o["items"] = b["items"]
+        elif t in ("steps", "bars", "compare"):
+            o["items"] = b["items"]
+        elif t == "copy":
+            o["text"] = b["text"]
+        elif t == "quote":
+            o["text"] = b["text"]
+            o["cite"] = b["cite"]
         elif t == "table":
             o["rows"] = b["rows"]
         return o
@@ -459,6 +493,7 @@ def build_doc_from_spec(spec, base_dir=".", shrink=True, today=None, now=None):
     spec = json.loads(json.dumps(spec))
     op = spec.get("options") if isinstance(spec.get("options"), dict) else {}
     op.setdefault("about", True)
+    op.setdefault("toc", True)
     spec["options"] = op
     if "tabs" not in spec and isinstance(spec.get("blocks"), list):
         spec["tabs"] = [{"title": "", "blocks": spec["blocks"]}]
@@ -563,6 +598,10 @@ def _outside_data(html):
     return re.sub(r'<script type="application/json" id="doc-source">.*?</script>', "<script/>", html, count=1, flags=re.S)
 
 
+# Security lines written by earlier versions (1.0 to 1.2 had no font-src).
+OLD_CSP = ("default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'",)
+
+
 def check_document(text):
     """Returns (problems, notes)."""
     problems = []
@@ -578,7 +617,7 @@ def check_document(text):
         problems.append("the data block is not type application/json")
     if r.bad_attrs:
         problems.append("event-handler attributes found: " + ", ".join(sorted(set(r.bad_attrs))[:5]))
-    if r.csp != DOC_CSP:
+    if r.csp != DOC_CSP and r.csp not in OLD_CSP:
         problems.append("the security policy line is missing or changed")
     if r.external:
         problems.append("references to things outside the file: " + "; ".join(r.external[:3]))

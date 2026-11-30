@@ -40,7 +40,7 @@ r = subprocess.run([sys.executable, os.path.join(rcopy, "make.py")], capture_out
 check("research-report make.py runs", r.returncode == 0, r.stdout + r.stderr)
 check("the committed research report matches make.py's output", read(os.path.join(rcopy, RV)) == read(os.path.join(RR, RV)))
 rh = read(os.path.join(RR, RV))
-check("the research report passes check and uses the 1.2 features", hx.check_document(rh)[0] == [] and all(x in rh for x in ('class="eyebrow"', 'class="facts"', 'class="secbar"', 'class="stats"', 'class="cards"', 'class="chip t-good"', "c-danger", "c-success", 'class="sources"')))
+check("the research report passes check and uses the 1.2 and 1.3 features", hx.check_document(rh)[0] == [] and all(x in rh for x in ('class="eyebrow"', 'class="facts"', 'class="toc"', 'class="bars"', 'class="cmp"', 'class="steps"', 'class="thsw"', 'class="stats"', 'class="cards"', 'class="chip t-good"', "c-danger", "c-success", 'class="sources"')))
 
 # the no-helix.py snippet in HELIX-WORKFLOW.md prints the AI Notes and only the focus block
 wf = read(str(ROOT / "guide" / "HELIX-WORKFLOW.md"))

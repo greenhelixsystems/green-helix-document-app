@@ -23,7 +23,18 @@ def emit(rel, data):
 
 
 # ---------------------------------------------------------------- editor
+def minify_css(css):
+    """Strip comments and line breaks. src/doc.css is written one rule per line, so joining lines is safe."""
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    return "".join(line.strip() for line in css.split("\n"))
+
+
+DOC_CSS_MIN = minify_css(rd(P("src", "doc.css")))
+FONT_B64 = base64.b64encode(open(P("src", "assets", "figtree-latin-var.woff2"), "rb").read()).decode()
+DOC_FONT = ('@font-face{font-family:Figtree;src:url(data:font/woff2;base64,%s) format("woff2");font-weight:300 900;font-style:normal;font-display:swap}' % FONT_B64)
 src = rd(P("src", "editor.src.html")).replace("__VERSION__", SHORT)
+assert src.count("__DOC_CSS__") == 1 and src.count("__DOC_FONT__") == 1
+src = src.replace("__DOC_CSS__", json.dumps(DOC_CSS_MIN)).replace("__DOC_FONT__", json.dumps(DOC_FONT))
 m = re.search(r"<script>(.*)</script>", src, re.S)
 digest = base64.b64encode(hashlib.sha256(m.group(1).encode("utf-8")).digest()).decode()
 logo = "data:image/png;base64," + base64.b64encode(open(P("src", "assets", "logo.png"), "rb").read()).decode()
@@ -33,8 +44,8 @@ assert standalone.count("sha256-") == 1
 emit("editor/green-helix-document-editor.html", standalone)
 
 # ---------------------------------------------------------------- mobile (hosted copy)
-csp_old = "default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'sha256-%s'; base-uri 'none'; form-action 'none'" % digest
-csp_new = "default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline'; script-src 'sha256-%s'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'" % digest
+csp_old = "default-src 'none'; img-src data: blob:; font-src data:; style-src 'unsafe-inline'; script-src 'sha256-%s'; base-uri 'none'; form-action 'none'" % digest
+csp_new = "default-src 'none'; img-src 'self' data: blob:; font-src data:; style-src 'unsafe-inline'; script-src 'sha256-%s'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'" % digest
 assert standalone.count(csp_old) == 1
 head = """<meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="manifest" href="manifest.json">
@@ -109,9 +120,9 @@ def between(a, b):
     return ed[i:ed.index(b, i)]
 
 
-js = ";\n".join([between("var ACCENTS=", "var DUP_ICON="), between("var LABEL=", "var STATUS="), between("var STATUS=", "var DOC_CSS="), between("var DOC_CSS=", "var DOC_CSP="),
+js = ";\n".join([between("var ACCENTS=", "var DUP_ICON="), between("var LABEL=", "var STATUS="), between("var STATUS=", "var DOC_CSS="), between("var DOC_CSS=", "var DOC_FONT="), between("var DOC_FONT=", "var DOC_CSP="),
                  between("var DOC_CSP=", "\n\nvar mdTarget"), between("var ABOUT_AI=[", "function aboutHtml")]).replace(";;", ";")
-js += "\nprocess.stdout.write(JSON.stringify({ACCENTS:ACCENTS,STATUS:STATUS,TONES:TONES,CHIP:CHIP,ICON_MAX:ICON_MAX,LABEL:LABEL,SPEC:SPEC,WORK:WORK,KINDS:KINDS,DOC_CSS:DOC_CSS,DOC_CSP:DOC_CSP,ABOUT_AI:ABOUT_AI,ABOUT_JSON:ABOUT_JSON}));"
+js += "\nprocess.stdout.write(JSON.stringify({ACCENTS:ACCENTS,STATUS:STATUS,TONES:TONES,CHIP:CHIP,ICON_MAX:ICON_MAX,THEMES:THEMES,EDIT_URL:EDIT_URL,LABEL:LABEL,SPEC:SPEC,WORK:WORK,KINDS:KINDS,DOC_CSS:DOC_CSS,DOC_FONT:DOC_FONT,DOC_CSP:DOC_CSP,ABOUT_AI:ABOUT_AI,ABOUT_JSON:ABOUT_JSON}));"
 with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as fh:
     fh.write(js)
 r = subprocess.run(["node", fh.name], capture_output=True, text=True)
@@ -147,6 +158,8 @@ ACCENTS = %s
 STATUS = %s
 TONES = %s
 CHIP = %s
+THEMES = %s
+EDIT_URL = %s
 ICON_MAX = %s
 SPEC = %s
 LABEL = %s
@@ -155,8 +168,9 @@ KINDS = %s
 ABOUT_AI = %s
 ABOUT_JSON = %s
 DOC_CSS = %s
+DOC_FONT = %s
 
-''' % (ver, C["SPEC"], ver, lit(gen), lit(C["DOC_CSP"]), lit(C["ACCENTS"]), lit(C["STATUS"]), lit(C["TONES"]), lit(C["CHIP"]), lit(C["ICON_MAX"]), lit(C["SPEC"]), lit(C["LABEL"]), lit(C["WORK"]), lit(C["KINDS"]), lit(C["ABOUT_AI"]), lit(C["ABOUT_JSON"]), lit(C["DOC_CSS"]))
+''' % (ver, C["SPEC"], ver, lit(gen), lit(C["DOC_CSP"]), lit(C["ACCENTS"]), lit(C["STATUS"]), lit(C["TONES"]), lit(C["CHIP"]), lit(C["THEMES"]), lit(C["EDIT_URL"]), lit(C["ICON_MAX"]), lit(C["SPEC"]), lit(C["LABEL"]), lit(C["WORK"]), lit(C["KINDS"]), lit(C["ABOUT_AI"]), lit(C["ABOUT_JSON"]), lit(C["DOC_CSS"]), lit(C["DOC_FONT"]))
 parts = [rd(P("src", "tool", "%s_part.py" % n)) for n in ("md", "html", "core", "ai", "cli")]
 tool = (tool_head + "\n\n".join(parts)).replace("\n\n\n\n", "\n\n\n")
 assert all(ord(c) < 128 for c in tool)

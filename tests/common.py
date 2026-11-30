@@ -53,3 +53,13 @@ def launch(p):
             if path:
                 return p.chromium.launch(executable_path=path, headless=True)
         raise
+
+
+def add_block(page, kind):
+    """Add a block in the editor: the common ones are on the Add row, the rest are in the More blocks picker."""
+    btn = page.locator('.adder [data-add="%s"]' % kind)
+    if btn.count():
+        btn.click()
+    else:
+        page.click("#btn-more")
+        page.click('#pick-list [data-pick="%s"]' % kind)

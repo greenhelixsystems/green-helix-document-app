@@ -42,14 +42,14 @@ with sync_playwright() as p:
 
     # two-tab document with files and fingerprints shown
     page.fill("#doc-title", "Fingerprint test")
-    page.click('[data-add="files"]'); blk = page.locator(".block.files").first
+    add_block(page, "files"); blk = page.locator(".block.files").first
     blk.locator(".bhead input").fill("Documents")
     with page.expect_file_chooser() as fc:
         blk.locator('button:has-text("Add files")').click()
     fc.value.set_files(FILES); page.wait_for_selector(".flist li >> nth=4")
     page.click("#btn-options"); page.check("#opt-fp"); page.click("#btn-options")
     page.click(".tabadd"); page.fill("#tab-name", "More")
-    page.click('[data-add="files"]'); b2 = page.locator(".block.files")
+    add_block(page, "files"); b2 = page.locator(".block.files")
     with page.expect_file_chooser() as fc:
         b2.locator('button:has-text("Add files")').click()
     fc.value.set_files(SRC + "/medium-report.pdf"); page.wait_for_selector(".flist li")

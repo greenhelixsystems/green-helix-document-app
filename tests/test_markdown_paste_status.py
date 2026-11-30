@@ -66,14 +66,14 @@ with sync_playwright() as p:
 
     # ---------------------------------------------------------------- Markdown block
     page.fill("#doc-title", "Checkpoint two")
-    page.click('[data-add="markdown"]')
+    add_block(page, "markdown")
     blk = page.locator(".block.markdown")
     blk.locator(".bhead input").fill("Notes in Markdown")
     blk.locator("textarea.mdarea").fill(MD)
     check("markdown block added", raw()["doc"]["blocks"][0]["type"] == "markdown" and raw()["doc"]["blocks"][0]["md"] == MD)
 
     # code block button wraps a selection
-    page.click('[data-add="markdown"]')
+    add_block(page, "markdown")
     b2 = page.locator(".block.markdown").nth(1)
     ta = b2.locator("textarea.mdarea")
     ta.fill("before\nprint('hi')\nafter")
@@ -96,7 +96,7 @@ with sync_playwright() as p:
     check("pdf not loaded into markdown", "That is not a text file" in notice(), notice())
 
     # ---------------------------------------------------------------- Excel paste into a table
-    page.click('[data-add="table"]')
+    add_block(page, "table")
     tb = page.locator(".block.table")
     tb.locator(".bhead input").fill("Pasted table")
     grid = 'Name\tQty\tPrice\n"Widget\twith tab"\t3\t$1,200.50\n"He said ""hi"""\t10\t$99\nTotal\t13\t$1,299.50\n'
@@ -110,7 +110,7 @@ with sync_playwright() as p:
     rws = raw()["doc"]["blocks"][2]["rows"]
     check("paste into a middle cell overwrites and widens the table", rws[1][2:] == ["9", "8", "7"] and all(len(r) == 5 for r in rws) and rws[3][2:] == ["3", "2", "1"] and rws[0][:3] == ["Name", "Qty", "Price"], rws)
     # size limit
-    page.click('[data-add="table"]')
+    add_block(page, "table")
     t2 = page.locator(".block.table").nth(1)
     big = "\n".join("r%d\t%d" % (i, i) for i in range(260))
     paste(t2.locator("table.grid input").nth(0), big)
@@ -147,7 +147,7 @@ with sync_playwright() as p:
     sc = Scan(); sc.feed(html)
     check("no event handlers or javascript: urls anywhere in the saved document", not sc.bad, sc.bad)
     check("only the logo is an img, only the data block is a script", sc.tags.get("img") == 1 and sc.tags.get("script") == 1, sc.tags)
-    check("favicon / logo header present", '<header class="head">' in html and 'class="logo"' in html and 'class="status st-review">For review</p>' in html)
+    check("favicon / logo header present", '<header class="top">' in html and 'class="logo"' in html and 'class="status st-review">For review</p>' in html)
     check("generator says " + short_ver, ('content="Green Helix Document Editor %s"' % short_ver) in html)
 
     # ---------------------------------------------------------------- re-open in the editor, re-save, compare bytes
@@ -174,7 +174,7 @@ with sync_playwright() as p:
     v = b.new_context(java_script_enabled=False, viewport={"width": 1000, "height": 900}).new_page()
     v.goto("file://" + path)
     t = lambda sel: v.locator(sel).all_inner_texts()
-    check("doc: h1 and status and logo", v.locator("header.head img.logo").count() == 1 and [x.lower() for x in t("header.head .status")] == ["for review"] and t("h1") == ["Checkpoint two"], t("header.head .status"))
+    check("doc: h1 and status and logo", v.locator("header.top img.logo").count() == 1 and [x.lower() for x in t("header.top .status")] == ["for review"] and t("h1") == ["Checkpoint two"], t("header.top .status"))
     check("doc: logo is visible and loaded", v.locator("img.logo").evaluate("e=>e.complete&&e.naturalWidth>0"))
     check("doc: markdown heading is h3", t(".md h3") == ["Quarterly notes"], t(".md h3"))
     check("doc: bold / em / code", t(".md strong")[:1] == ["bold"] and t(".md em")[:1] == ["italic"] and "inline code" in t(".md p code"))
@@ -184,7 +184,7 @@ with sync_playwright() as p:
     check("doc: lists and nesting", v.locator(".md > ul:not(.checks) li").count() >= 3 and v.locator(".md ul ul li").count() == 1 and v.locator(".md ol li").count() == 2)
     check("doc: task list", v.locator(".md ul.checks li").count() == 2 and v.locator(".md ul.checks li.done").count() == 1)
     check("doc: quote", t(".md blockquote") == ["A quoted line"])
-    check("doc: md table with right-aligned numbers", v.locator(".md table td.num").count() == 2 and t(".md table th")[0] == "Item")
+    check("doc: md table with right-aligned numbers", v.locator(".md table td.num").count() == 2 and t(".md table th")[0].lower() == "item")
     pre = v.locator('.md pre[data-lang="prompt"]')
     check("doc: prompt code block keeps lines and shows label", pre.count() == 1 and "You are a careful assistant.\nSummarise <the attached> files." in pre.inner_text()
           and v.locator('.md pre[data-lang="prompt"]').evaluate("e=>getComputedStyle(e,'::before').content") == '"prompt"')
@@ -213,7 +213,13 @@ with sync_playwright() as p:
               olds[0])
         nostyle = lambda x: re.sub(r"<style>.*?</style>", "<style></style>", x, flags=re.S)
         body = lambda x: re.sub(r"\n\n+", "\n", re.sub(r'<script type="application/json" id="doc-source">.*?</script>', "", nostyle(x), flags=re.S)).replace("Editor 6", "Editor X").replace("Editor 1.0", "Editor X").replace("Editor 1.1", "Editor X").replace("Editor 1.2", "Editor X")
-        check("  ...and the visible document is identical (style and data block aside)", body(old) == body(h3), (len(body(old)), len(body(h3))))
+        def words(x):
+            if 'class="hxbar"' in x:  # 1.3 tool row: AI Notes, Revision Log, theme switch and Edit
+                i = x.index('<div class="hxbar">'); j = x.index("</div>\n", x.index('class="thsw"')); j = x.index("</div>\n", j + 1) + 7
+                x = x[:i] + x[j:]
+            x = re.sub(r'<script type="application/json" id="doc-source">.*?</script>|<style>.*?</style>|<title>.*?</title>', " ", x, flags=re.S)
+            return " ".join(re.sub(r"<[^>]+>", " ", x).split())
+        check("  ...and the visible text is identical (1.3 changes the layout, not the content)", words(old) == words(h3), (words(old)[:200], words(h3)[:200]))
 
     # ---------------------------------------------------------------- phone layout of the editor
     b2 = launch(p)

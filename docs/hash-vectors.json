@@ -371,6 +371,151 @@
    },
    "canonical": "{\"assets\":{},\"options\":{\"about\":true,\"accent\":\"green\",\"eyebrow\":\"Research • 21 Nov 2026\",\"facts\":[\"Nothing was posted\",\"No prices quoted\"],\"fingerprints\":false,\"footer\":{\"author\":\"\",\"date\":\"\",\"on\":false,\"version\":\"\"},\"logo\":\"\",\"nav\":true,\"status\":\"\",\"titleSize\":\"large\",\"toc\":false},\"subtitle\":\"Options\",\"tabs\":[{\"blocks\":[{\"half\":false,\"id\":\"a2b3c4d5e6f7h\",\"items\":[{\"label\":\"Options\",\"note\":\"\",\"value\":\"11\"},{\"label\":\"Gap\",\"note\":\"No profile\",\"value\":\"#1\"}],\"title\":\"At a glance\",\"type\":\"stats\"},{\"half\":false,\"id\":\"a3b4c5d6e7f8i\",\"items\":[{\"body\":\"Submit each seminar.\\n\\n**You provide:** copy.\",\"tags\":[{\"text\":\"High impact\",\"tone\":\"good\"},{\"text\":\"Free\",\"tone\":\"neutral\"}],\"title\":\"Event listings\"},{\"body\":\"Not now.\",\"tags\":[{\"text\":\"Paid\",\"tone\":\"bad\"}],\"title\":\"Paid ads\"}],\"numbered\":true,\"title\":\"Ranked options\",\"type\":\"cards\"},{\"half\":false,\"id\":\"a4b5c6d7e8f9j\",\"rows\":[[\"Project\",\"Status\"],[\"Farm\",\"[[Built|good]]\"]],\"title\":\"Projects\",\"type\":\"table\"},{\"half\":false,\"id\":\"a5b6c7d8e9f0k\",\"text\":\"Never publish a rate.\",\"title\":\"Limit\",\"tone\":\"danger\",\"type\":\"callout\"},{\"half\":false,\"id\":\"a6b7c8d9e0f1l\",\"items\":[{\"accessed\":\"2026-11-21\",\"group\":\"Compliance\",\"note\":\"\",\"title\":\"CIRO\",\"url\":\"https://www.ciro.ca/\"}],\"title\":\"Sources\",\"type\":\"sources\"}],\"id\":\"a1b2c3d4e5f6g\",\"title\":\"\"}],\"title\":\"Report\"}",
    "sha256": "6bc6dfa27629c9313a43feda01fc41c0e0832eb4b87944f83747a893358b9e3b"
+  },
+  {
+   "name": "1.3 blocks and settings",
+   "note": "Theme, lightweight font, no progress bar or Edit button; steps, flow, bars, compare, copy, quote and verdict cards. Settings added in 1.3 appear only when they differ from the default; a card's mark and tone and a cards block's grid only when used.",
+   "content": {
+    "title": "Review",
+    "subtitle": "",
+    "assets": {},
+    "options": {
+     "toc": true,
+     "accent": "green",
+     "footer": {
+      "on": false,
+      "author": "",
+      "version": "",
+      "date": ""
+     },
+     "logo": "",
+     "status": "",
+     "fingerprints": false,
+     "about": true,
+     "theme": "light",
+     "font": "system",
+     "progress": false,
+     "edit": false
+    },
+    "tabs": [
+     {
+      "id": "a1b2c3d4e5f6g",
+      "title": "",
+      "blocks": [
+       {
+        "id": "a2b3c4d5e6f7h",
+        "type": "steps",
+        "title": "Journey",
+        "half": false,
+        "items": [
+         {
+          "when": "Round one",
+          "title": "Diagnose",
+          "body": "**Access** first."
+         }
+        ]
+       },
+       {
+        "id": "a3b4c5d6e7f8i",
+        "type": "flow",
+        "title": "Engine",
+        "half": false,
+        "end": true,
+        "items": [
+         {
+          "title": "Signals",
+          "body": "Public"
+         },
+         {
+          "title": "Founder",
+          "body": ""
+         }
+        ]
+       },
+       {
+        "id": "a4b5c6d7e8f9j",
+        "type": "bars",
+        "title": "Engagement",
+        "half": false,
+        "items": [
+         {
+          "label": "Search",
+          "value": "42.66 s",
+          "note": ""
+         },
+         {
+          "label": "Social",
+          "value": "2.77 s",
+          "note": "255 sessions"
+         }
+        ]
+       },
+       {
+        "id": "a5b6c7d8e9f0k",
+        "type": "compare",
+        "title": "Rules",
+        "half": true,
+        "items": [
+         {
+          "title": "Do",
+          "body": "- Use tokens",
+          "tone": "good"
+         },
+         {
+          "title": "Don’t",
+          "body": "- Add borders",
+          "tone": "bad"
+         }
+        ]
+       },
+       {
+        "id": "a6b7c8d9e0f1l",
+        "type": "copy",
+        "title": "Hook",
+        "half": true,
+        "text": "Ever wondered why?\n\n#Planning"
+       },
+       {
+        "id": "a7b8c9d0e1f2m",
+        "type": "quote",
+        "title": "",
+        "half": false,
+        "text": "Chat is for working.",
+        "cite": "Guide"
+       },
+       {
+        "id": "a8b9c0d1e2f3n",
+        "type": "cards",
+        "title": "Options",
+        "half": false,
+        "numbered": false,
+        "grid": true,
+        "items": [
+         {
+          "title": "Cockpit",
+          "body": "",
+          "tags": [
+           {
+            "text": "Recommend",
+            "tone": "good"
+           }
+          ],
+          "mark": "V-04",
+          "tone": "good"
+         },
+         {
+          "title": "Iframes",
+          "body": "Blocked.",
+          "tags": []
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "canonical": "{\"assets\":{},\"options\":{\"about\":true,\"accent\":\"green\",\"edit\":false,\"fingerprints\":false,\"font\":\"system\",\"footer\":{\"author\":\"\",\"date\":\"\",\"on\":false,\"version\":\"\"},\"logo\":\"\",\"progress\":false,\"status\":\"\",\"theme\":\"light\",\"toc\":true},\"subtitle\":\"\",\"tabs\":[{\"blocks\":[{\"half\":false,\"id\":\"a2b3c4d5e6f7h\",\"items\":[{\"body\":\"**Access** first.\",\"title\":\"Diagnose\",\"when\":\"Round one\"}],\"title\":\"Journey\",\"type\":\"steps\"},{\"end\":true,\"half\":false,\"id\":\"a3b4c5d6e7f8i\",\"items\":[{\"body\":\"Public\",\"title\":\"Signals\"},{\"body\":\"\",\"title\":\"Founder\"}],\"title\":\"Engine\",\"type\":\"flow\"},{\"half\":false,\"id\":\"a4b5c6d7e8f9j\",\"items\":[{\"label\":\"Search\",\"note\":\"\",\"value\":\"42.66 s\"},{\"label\":\"Social\",\"note\":\"255 sessions\",\"value\":\"2.77 s\"}],\"title\":\"Engagement\",\"type\":\"bars\"},{\"half\":true,\"id\":\"a5b6c7d8e9f0k\",\"items\":[{\"body\":\"- Use tokens\",\"title\":\"Do\",\"tone\":\"good\"},{\"body\":\"- Add borders\",\"title\":\"Don’t\",\"tone\":\"bad\"}],\"title\":\"Rules\",\"type\":\"compare\"},{\"half\":true,\"id\":\"a6b7c8d9e0f1l\",\"text\":\"Ever wondered why?\\n\\n#Planning\",\"title\":\"Hook\",\"type\":\"copy\"},{\"cite\":\"Guide\",\"half\":false,\"id\":\"a7b8c9d0e1f2m\",\"text\":\"Chat is for working.\",\"title\":\"\",\"type\":\"quote\"},{\"grid\":true,\"half\":false,\"id\":\"a8b9c0d1e2f3n\",\"items\":[{\"body\":\"\",\"mark\":\"V-04\",\"tags\":[{\"text\":\"Recommend\",\"tone\":\"good\"}],\"title\":\"Cockpit\",\"tone\":\"good\"},{\"body\":\"Blocked.\",\"tags\":[],\"title\":\"Iframes\"}],\"numbered\":false,\"title\":\"Options\",\"type\":\"cards\"}],\"id\":\"a1b2c3d4e5f6g\",\"title\":\"\"}],\"title\":\"Review\"}",
+   "sha256": "943fca04cf7f84651f14887ff66dd75e6d796a8786af77805d1b6ea009a88740"
   }
  ]
 }

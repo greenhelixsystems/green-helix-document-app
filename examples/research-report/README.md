@@ -1,9 +1,11 @@
-# Example: a research report in the 1.2 report style
+# Example: a research report in the Helix report style
 
-Invented example data showing the presentation features added in Helix 1.2:
+Invented example data showing the presentation features of Helix 1.2 and 1.3:
 
 - a title area with a small line above the title, key-fact pills under the subtitle and a large title;
-- a sticky section bar instead of a contents box;
+- a contents list beside the document on wide screens, a row of shortcuts on narrow ones (1.3);
+- the Green Helix, Dark and White themes, switched in the file without scripts (1.3);
+- a bar comparison, Do and Don't columns and a timeline (1.3);
 - stat tiles, numbered option cards with coloured tags, status chips in a table;
 - Danger and Success callouts;
 - a sources block grouped by topic, with the date each source was read;

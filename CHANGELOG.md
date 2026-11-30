@@ -2,6 +2,43 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [semantic versioning](https://semver.org/).
 
+## [1.3.0] - 2026-11-30
+
+A new look that matches the Green Helix OS Design Standard V1.1, three themes that readers can switch without scripts, and six new blocks. Files stay script-free; the data block says `"spec": "1.3"`. A 1.3 reader keeps the revision hash of every older file.
+
+### Fixed
+- **Title area:** the AI Notes and Revision Log buttons overlapped the key-fact pills when both were used, showed the browser's disclosure triangle on screen, and looked the same as the fact pills. The title area is now one block with fixed spacing, the buttons are real buttons with icons, and the fact pills are quiet labels. A test renders all 32 combinations of title-area settings, on a desktop and a phone, and fails on any overlap.
+- **AI Notes panel:** opens over the page in a scrolling panel instead of pushing the whole document down. Only one of AI Notes and Revision Log is open at a time.
+
+### Format and rendering
+- **Design-standard stylesheet** (`src/doc.css`): Figtree type sizes, panels separated by tone and shadow instead of outlines, pill controls, the eight category colours for chips, callouts and verdicts.
+- **Themes:** Green Helix (default), Dark and White. `options.theme` sets the one the file opens in; a switch in the file changes it with CSS alone. Print is always light. Automatic dark mode is gone.
+- **Figtree embedded** (Latin subset, about 27 KB) after the data block, so AI readers of the JSON never pay for it. `options.font: "system"` makes a lightweight file without it. The security line gains `font-src data:`.
+- **Contents beside the page:** on wide screens a sticky list (newer Chrome highlights the section being read); on narrow screens a row of shortcuts at the top. On by default for new documents. The 1.2 sticky section bar (`options.nav`) now shows the same contents.
+- **Reading-progress bar** along the top (`options.progress: false` removes it), in browsers with scroll-linked animation.
+- **Folder-style tabs** that stay at the top while reading.
+- **Edit button** in each file (`options.edit: false` removes it): opens the online editor, which asks for the file to be dropped in.
+- **New blocks:** `steps` (timeline), `flow` (boxes joined by arrows, optionally highlighting the outcome), `bars` (bar comparison scaled from the first number in each value), `compare` (side-by-side columns such as Do / Don't), `copy` (copy-ready text that selects itself in one click) and `quote`.
+- **Cards** can be laid out as a grid (`grid`) and each card can carry an ID (`mark`, such as V-04) and a coloured edge (`tone`), for verdict cards.
+
+### Editor
+- **Block picker:** the Add row keeps Text, Heading, Images and Table, and **More blocks…** opens every block grouped by category (Text, Media, Data, Layout, Reference) with a search box. The + between blocks opens the same picker.
+- **Theme switch** in the toolbar; the editor itself follows the document's theme and uses Figtree.
+- Options: contents, progress bar, Edit button and lightweight file. The accent colour swatches are replaced by the themes.
+- Dropping a `.helix.html` file onto the editor opens it (outside a Files block). Opening the editor from a file's Edit button shows a drop prompt.
+
+### helix.py and guides
+- Every command understands the new blocks and settings (`build`, `unpack`, `get --md`, `outline`, `patch`, `check`). `build` turns contents on by default.
+- `check` accepts the security line of 1.0 to 1.2 files.
+- Guide: a **Make it look finished** section that tells AI assistants to use stats, bars, steps, flow, cards, compare and copy blocks instead of plain Markdown; the new blocks, settings, markup and themes. The quickstart and workflow guide carry the same instruction.
+- `examples/research-report/` uses the 1.3 blocks. New test suite `tests/test_v13.py`; the parity test now covers the new blocks.
+
+### For apps that write Helix files
+1. Copy the 1.3 stylesheet (`DOC_CSS`) and, unless the file is lightweight, `DOC_FONT` at the end of the `<style>`; use the 1.3 security line.
+2. Write `<html lang="en" data-theme="THEME">`, the header, the tool row and the contents exactly as guide section 12 shows.
+3. Write `theme`, `font`, `progress` and `edit` only when they differ from the default, after `nav`, in that order. Write a card's `mark` and `tone`, and a cards block's `grid`, only when used.
+4. Confirm real exports with `helix.py check` and `helix.py hash`.
+
 ## [1.2.0] - 2026-11-21
 
 Report-style presentation. Everything new is optional: a file that uses none of it is byte-for-byte what 1.1 wrote, with the same revision hash. The data block says `"spec": "1.2"`.

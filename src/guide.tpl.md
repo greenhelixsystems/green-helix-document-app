@@ -192,7 +192,6 @@ A report is a **claim** that work was done. It is never evidence that anyone rev
   "subtitle": "Quotes, schedule and documents",
   "options": {
     "toc": true,
-    "accent": "green",
     "status": "review",
     "fingerprints": true,
     "about": true,
@@ -247,19 +246,23 @@ A document with one tab may use `"blocks": [...]` at the top level instead of `"
 | Field | Meaning |
 |---|---|
 | `title`, `subtitle` | The main heading and the optional line under it. |
-| `options.toc` | `true` adds a clickable contents box to each tab that has at least two entries. |
-| `options.accent` | `green` (default), `gold`, `crimson`, `plum` or `slate`. Anything else becomes `green`. |
+| `options.toc` | `true` (the default when you build) adds contents to each tab with at least two titled sections: a list beside the document on wide screens, a row of shortcuts at the top on narrow ones. In newer Chrome the list highlights the section being read. |
+| `options.theme` | `dark` or `light` (shown as "White"). Leave it out for the default, `green` (Green Helix). Readers can switch between the three themes in the file itself; this sets the one it opens in. New in 1.3. |
+| `options.accent` | Kept for older files. Since 1.3 the themes set the colours and this has no effect. |
 | `options.status` | `draft`, `review` (shown as "For review") or `final`. Shown as a small label above the title. Empty for none. |
 | `options.logo` | Path to a logo image, shown beside the title. Optional. |
 | `options.fingerprints` | `true` shows each file's SHA-256 in the file lists. The fingerprints are always saved in the data block either way. |
 | `options.about` | `true` (the default when you build) adds the collapsed "About this file" section and the matching `about` note in the data block. Leave it on unless the user says otherwise. |
 | `options.footer` | `on` shows a details line at the bottom. `author` and `version` are optional. `date` is `YYYY-MM-DD`; empty means today. |
-| `options.nav` | `true` adds a sticky section bar: links to each top-level section (headings, or titled blocks before the first heading) that stay at the top of the page while reading. Off by default. Can be used with `toc` or instead of it. Not printed. |
+| `options.nav` | Kept for 1.2 files: `true` now shows the same contents as `toc`. Do not write it in new documents. |
 | `options.eyebrow` | A small line above the title, for example `Research · 21 November 2026 · Read live on the web`. Optional. |
 | `options.facts` | A list of short strings shown as pills under the subtitle: scope, caveats, key facts. Optional. |
 | `options.titleSize` | `large` for a bigger title. Leave it out for the regular size. |
+| `options.font` | `system` makes a lightweight file: the reader's own font instead of the embedded Figtree (about 27 KB smaller). Leave it out otherwise. New in 1.3. |
+| `options.progress` | `false` removes the thin reading-progress bar along the top of the page. Leave it out otherwise. New in 1.3. |
+| `options.edit` | `false` removes the Edit button, which opens the online editor so the reader can drop the file in. Leave it out otherwise (for example, remove it in a file for a client). New in 1.3. |
 
-The four settings above (new in 1.2) are written only when used: leave them out rather than writing `false` or empty values. A logo of 100 KB or less is also used as the browser-tab icon.
+The settings marked 1.2 and 1.3 are written only when they differ from the default: leave them out rather than writing `false`, `green` or empty values (except `progress` and `edit`, which are written only as `false`). A logo of 100 KB or less is also used as the browser-tab icon.
 
 ### Tabs
 
@@ -281,7 +284,13 @@ Every block except `heading` accepts `title` (optional section title) and `half`
 | `images` | `items`: `{"file", "caption"}` (or just a path) | Optional `name`. Files must be images. |
 | `files` | `items`: `{"file", "note"}` (or just a path), plus `desc` | Optional `name` sets the download name. `desc` shows the notes; it defaults to `true` when any item has a note. |
 | `stats` | `items`: `{"value", "label", "note"}` | Stat tiles: a big `value` (number or short fact), a `label` saying what it is, an optional small `note`. Three to six tiles read best. |
-| `cards` | `items`: `{"title", "body", "tags"}`, plus `numbered` | One card per option, risk or recommendation. `body` is Markdown (section 6). `tags` is a list of `{"text", "tone"}` shown as coloured labels; `tone` is `good` (green), `caution` (amber), `bad` (red) or `neutral`. `numbered` (default `true`) shows a number in a circle, for ranked options. |
+| `cards` | `items`: `{"title", "body", "tags"}`, plus `numbered` | One card per option, risk or recommendation. `body` is Markdown (section 6). `tags` is a list of `{"text", "tone"}` shown as coloured labels; `tone` is `good` (green), `caution` (amber), `bad` (red) or `neutral`. `numbered` (default `true`) shows a number in a circle, for ranked options. Since 1.3: `grid: true` lays the cards side by side, and each card may have `mark` (a short reference such as `V-04`, shown before the title) and `tone` (a coloured top edge, for verdicts such as Recommend, Test first, Avoid). Write `grid`, `mark` and `tone` only when used. |
+| `steps` | `items`: `{"when", "title", "body"}` | A timeline or sequence. `when` is a short date or phase shown above the title (optional); `body` is Markdown. New in 1.3. |
+| `flow` | `items`: `{"title", "body"}`, plus `end` | Boxes joined by downward arrows: a process or pipeline. `body` is a short plain line. `end: true` highlights the last box as the outcome. New in 1.3. |
+| `bars` | `items`: `{"label", "value", "note"}` | A horizontal bar per item. `value` is shown as written (`42.66 s`, `$3,400`, `12%`); the bar length follows the first number in it, relative to the largest. Items without a number get an empty bar. New in 1.3. |
+| `compare` | `items`: `{"title", "body", "tone"}` | Side-by-side columns such as Do / Don't, Pros / Cons or Before / After. `body` is Markdown, `tone` as for card tags colours the column's top edge and heading. New in 1.3. |
+| `copy` | `text` | Copy-ready text (a script, prompt, email or post): shown in a box that selects all of itself on one click. Line breaks are kept. New in 1.3. |
+| `quote` | `text`, `cite` | A highlighted quotation; `cite` says who said it or where it is from. New in 1.3. |
 | `sources` | `items`: `{"title", "url", "accessed", "group", "note"}` | The sources behind the document. `accessed` is the date the page was read (`YYYY-MM-DD`). Items with the same `group` are listed together under it. `url` must be a web address; anything else is shown as plain text. |
 
 **Status chips in tables.** A table cell whose whole text is `[[Label]]` or `[[Label|tone]]` shows as a small coloured label (tones as for card tags), for example `[[Built|good]]`, `[[Planned]]`. Anything else in a cell is plain text.
@@ -301,6 +310,13 @@ The same file listed twice is embedded twice. List it once.
 | Risks and cautions | **callout** with tone `warning`; hard limits that must not be crossed, tone `danger`. |
 | Confirmed results, completed checks | **callout** with tone `success`. |
 | Headline numbers or facts | **stats**, near the top. |
+| Numbers to compare (time on page, cost per option, share of visits) | **bars**. |
+| A sequence over time (rounds, phases, a 90-day plan) | **steps**. |
+| A process, pipeline or chain of hand-offs | **flow**, with `end: true` when the last box is the outcome. |
+| Two or three contrasting lists (do / don't, pros / cons) | **compare**. |
+| Options with a verdict (recommend, test first, later, avoid) | **cards** with `grid: true`, a `mark` id and a `tone` per card, and the verdict as a tag. |
+| Text the reader will paste somewhere (scripts, prompts, posts, emails) | **copy**, one block per piece. |
+| A line worth remembering, or a quotation from a source | **quote**. |
 | Ranked options, recommendations, risks to compare | **cards**, with tags for impact, effort or cost. Better than a table when each item needs a sentence or two. |
 | Status per row (built, planned, overdue) | **table** with status chips. |
 | Web pages and documents the content relies on | **sources**, with the date each was read. Put it last. |
@@ -324,6 +340,19 @@ The same file listed twice is embedded twice. List it once.
 | Who should do what next | **AI Notes**: `notes`, `focus`, `protect`, and `work` for an assignment |
 
 `examples/project-handoff/` has a complete example.
+
+### Make it look finished
+
+People compare a Helix file with the polished HTML summaries an assistant can write by hand. The blocks above exist so that a Helix file can look as good while staying safe and editable. Writing everything as Markdown or text blocks is the easy path and gives a plain, barebones page: do not take it. Before you build, plan the page the way a designer would:
+
+1. **Open with the answer.** Two to four **stats** tiles or a **callout** with the conclusion, before any detail. Put scope and caveats in `options.eyebrow` and `options.facts`.
+2. **Give every kind of content its own block.** Numbers to compare become **bars**; a sequence becomes **steps**; a process becomes **flow**; options become **cards** (with `grid`, `mark` and `tone` for verdicts); contrasts become **compare**; anything to be pasted becomes **copy**. Use Markdown and text for prose only.
+3. **Group with headings.** Four to six titled sections under each **heading**. Contents (`toc`) are on by default and list them beside the page.
+4. **Mix the rhythm.** Avoid three prose blocks in a row; alternate prose with a visual block. Pair short blocks with `half: true`.
+5. **Colour carries meaning.** Use tones only for status (good, caution, bad) and callout types, never for decoration. Pick the theme only if the user asks; Green Helix is the default.
+6. **End with the record.** Decisions or next steps (checklist or steps), then **sources**.
+
+A report of any length should normally use at least four different block types. `examples/research-report/` shows the pattern.
 
 Layout guidance:
 
@@ -540,18 +569,35 @@ The simplest reliable path is to produce a spec and run `helix.py build`, or ope
 | cards | `<ol class="cards">` (`cards plain` when not numbered) with `<li><span class="cn" aria-hidden="true">1</span><div><h3>Title</h3><div class="rich md">...</div></div><p class="ctags"><span class="chip t-TONE">Tag</span></p></li>` |
 | sources | `<div class="sources">` with `<h3 class="srcg">Group</h3><ul class="srcs"><li><a href="URL">Title</a> <span class="acc">accessed DATE</span> <span class="acc">· note</span></li></ul>` per group |
 | table chip | `<span class="chip t-TONE">Label</span>` inside the `<td>` |
-| title area | `<p class="eyebrow">` before the `<h1>` (`<h1 class="lg">` when large), `<ul class="facts"><li>..</li></ul>` after the subtitle |
-| section bar | `<nav class="secbar" aria-label="Sections"><a href="#s-ID">Name</a>...</nav>` at the top of each tab, before the contents box |
+| steps | `<ol class="steps"><li><span class="when">When</span><h3>Title</h3><div class="rich md">...</div></li>...</ol>` |
+| flow | `<ol class="flow">` (`flow end` to highlight the last box) with `<li><div class="fb"><b>Title</b><span>Body</span></div></li>` |
+| bars | `<div class="bars">` with `<div class="br"><span class="bl">Label</span><span class="bt"><i style="width:W%"></i></span><b class="bv">Value</b><span class="bn">Note</span></div>`; W is the first number in the value over the largest, to one decimal (rounded half up, no trailing `.0`), and `0` for none |
+| compare | `<div class="cmp"><div class="cmpc k-TONE"><h3>Title</h3><div class="rich md">...</div></div>...</div>` |
+| copy | `<div class="copy"><pre tabindex="0">Text</pre><p class="cph">Click the text to select all of it, then copy.</p></div>`; blank first and last lines are dropped |
+| quote | `<section class="quote" id="s-ID"><h2>Title</h2><figure><blockquote><p>..</p></blockquote><figcaption>Cite</figcaption></figure></section>` |
+| verdict cards | `<li class="k-TONE">` when a card has a tone, `<h3><span class="mark">MARK</span>Title</h3>` when it has a mark; `<ol class="cards grid">` (after `plain`) when `grid` is set |
+| title area | always `<header class="top">`: the logo `<img class="logo">` if any, then `<div class="ht">` with the status, `<p class="eyebrow">`, the `<h1>` (`<h1 class="lg">` when large), `<p class="sub">` and `<ul class="facts">` |
+| tool row | `<div class="hxbar">` after the header: the AI Notes and Revision Log buttons (`<details class="hx hx-ai" name="hx"><summary>AI Notes</summary><div class="hxp">...</div></details>`), `<span class="sp"></span>`, the theme switch (three radio inputs `hx-th-green`, `hx-th-dark`, `hx-th-light` with labels, the document's theme checked) and the Edit link |
+| contents | `<div class="lay"><nav class="toc" aria-label="Contents"><p class="toch">Contents</p><ul><li><a href="#s-ID">..</a></li><li class="sub">..</li></ul></nav><div class="col">blocks</div></div>` in each tab with two or more entries |
 
 - Two neighbouring blocks that both have `half` set share a `<div class="row2">`.
 - All text is escaped (`&`, `<`, `>`, `"`). A block with nothing to show produces no HTML but stays in the data block.
 - With two or more tabs, each tab is `<div class="panel" id="t-ID">` and a tab bar of links `#t-ID` switches between them using only CSS.
 
-### Accent colours
+### Themes, font and the page
 
-| Name | Light mode | Text on it | Dark mode |
-|---|---|---|---|
-__ACCENT_ROWS__
+Every value comes from the Green Helix OS Design Standard V1.1 and lives in the stylesheet (`DOC_CSS` in `helix.py`, written readably in `src/doc.css` in the repository).
+
+| Theme | `options.theme` | Look |
+|---|---|---|
+| Green Helix | (default) | Dark forest gradient, see-through panels, lime accent |
+| Dark | `dark` | The same on a neutral graphite gradient |
+| White | `light` | White-to-grey gradient, white panels on a soft shadow |
+
+- `<html data-theme="THEME">` sets the theme the file opens in, and is the fallback in browsers without `:has()`. The radio inputs in the tool row switch themes with CSS alone (`:root:has(#hx-th-dark:checked)`); no script is involved. Print always uses the White values.
+- Figtree (SIL Open Font License 1.1, Latin subset, variable weight) is embedded as one `@font-face` rule at the end of the stylesheet, after the data block, so readers of the JSON never pay for it. `options.font: "system"` leaves it out.
+- Since 1.3 the security line includes `font-src data:`. `helix.py check` also accepts the 1.0 to 1.2 line.
+- `<div class="hxprog" aria-hidden="true"></div>` right after `<body>` is the reading-progress bar (browsers with scroll-linked animations; elsewhere it stays hidden).
 
 ## 13. The script
 

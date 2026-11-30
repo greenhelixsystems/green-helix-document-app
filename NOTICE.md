@@ -9,6 +9,7 @@ Copyright 2026 Green Helix Systems
 |---|---|
 | Code: the editor, the mobile (web) editor, `tools/helix.py`, build scripts, tests | [Apache License 2.0](LICENSE) |
 | Text: `docs/`, the prose of `guide/HELIX-guide.md`, README and CHANGELOG | [Creative Commons Attribution 4.0](LICENSE-docs.md) |
+| The Figtree typeface (`src/assets/figtree-latin-var.woff2`, embedded in the editor, `helix.py` and documents) | [SIL Open Font License 1.1](src/assets/Figtree-OFL.txt), Copyright 2022 The Figtree Project Authors |
 | The Green Helix name and logo | **Not licensed.** See below. |
 
 `guide/HELIX-guide.md` contains a complete copy of `helix.py` (section 13). That part is Apache-2.0, like the file it comes from.

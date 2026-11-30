@@ -38,7 +38,7 @@ def mkspec(rng):
              "<span>s</span> <em>e</em> <strong>s</strong>", "<p></p><p> </p>", "<ol><li>1<ol><li>n</li></ol></li></ol>", "line<br><br>two", "<p>a</p>b<p>c</p>"]
     def txt(): return rng.choice(["", "Plain", " Spaced ", "Two\n\nparas", "A & B < C", "é😀"])
     def block(tabfiles):
-        t = rng.choice(["heading", "text", "markdown", "table", "collapsible", "checklist", "callout", "files", "images", "text", "markdown", "stats", "cards", "sources"])
+        t = rng.choice(["heading", "text", "markdown", "table", "collapsible", "checklist", "callout", "files", "images", "text", "markdown", "stats", "cards", "sources", "steps", "flow", "bars", "compare", "copy", "quote"])
         b = {"type": t}
         if t == "heading": b["text"] = rng.choice(["Group", "", " Sp "]); return b
         b["title"] = rng.choice(["", "Title", " T & <x> ", "Éa"]); 
@@ -55,7 +55,16 @@ def mkspec(rng):
         elif t == "stats": b["items"] = [{"value": rng.choice(["", "11", "$3,400", "#1 gap"]), "label": txt(), "note": rng.choice(["", "n & <b>"])} for _ in range(rng.randint(0, 4))]
         elif t == "cards":
             if rng.random() < .3: b["numbered"] = rng.choice([False, True, 0, "no"])
-            b["items"] = [{"title": rng.choice(["", "Option", "A & <B>"]), "body": mdtxt(), "tags": [rng.choice([{"text": rng.choice(["High", " Low ", "", "é"]), "tone": rng.choice(["good", "caution", "bad", "neutral", "x", "constructor"])}, "bad", {"tone": "good"}]) for _ in range(rng.randint(0, 3))]} for _ in range(rng.randint(0, 3))]
+            if rng.random() < .3: b["grid"] = rng.choice([True, False, 1])
+            b["items"] = [{"title": rng.choice(["", "Option", "A & <B>"]), "mark": rng.choice(["", "", "V-04", " ", 7]), "tone": rng.choice([None, "good", "bad", "neutral", "x"]), "body": mdtxt(), "tags": [rng.choice([{"text": rng.choice(["High", " Low ", "", "é"]), "tone": rng.choice(["good", "caution", "bad", "neutral", "x", "constructor"])}, "bad", {"tone": "good"}]) for _ in range(rng.randint(0, 3))]} for _ in range(rng.randint(0, 3))]
+        elif t == "steps": b["items"] = [rng.choice([{"when": rng.choice(["", "Week 1", "Q & A"]), "title": txt(), "body": mdtxt()}, "x", {"title": 5}]) for _ in range(rng.randint(0, 4))]
+        elif t == "flow":
+            if rng.random() < .6: b["end"] = rng.choice([True, False, 1, "", 0])
+            b["items"] = [{"title": txt(), "body": rng.choice(["", "Short", "A\nB", " é "])} for _ in range(rng.randint(0, 4))]
+        elif t == "bars": b["items"] = [{"label": txt(), "value": rng.choice(["", "42.66 s", "2.77 s", "$3,400", "-7", "0", "n/a", "1e5", "12.5%", "٣", "007", "1,000,000.25"]), "note": rng.choice(["", "n & <b>"])} for _ in range(rng.randint(0, 5))]
+        elif t == "compare": b["items"] = [{"title": rng.choice(["", "Do", "Don't"]), "body": mdtxt(), "tone": rng.choice(["good", "bad", "caution", "neutral", "x", "constructor", None])} for _ in range(rng.randint(0, 3))]
+        elif t == "copy": b["text"] = rng.choice(["", "\n\n  Hook line\n\nSecond   para  \n\n", "one", "a\r\nb\rc", "```code```", " ", "<b>&</b>"])
+        elif t == "quote": b["text"] = txt(); b["cite"] = rng.choice(["", "Someone", " A & B "])
         elif t == "sources": b["items"] = [{"title": rng.choice(["", "CIRO", "A & B"]), "url": rng.choice(["", "https://example.org/a b", "example.org", "javascript:alert(1)", "mailto:x@y.z", "#s-x"]),
                                              "accessed": rng.choice(["", "2026-11-21", "21 Nov", 5]), "group": rng.choice(["", "", "Rules", "Web"]), "note": rng.choice(["", "stale?"])} for _ in range(rng.randint(0, 4))]
         elif t == "files":
@@ -69,6 +78,10 @@ def mkspec(rng):
     if rng.random() < .3: spec["options"]["facts"] = rng.choice([["Nothing sent", "No prices"], [], ["", " x "], "notalist"])
     if rng.random() < .3: spec["options"]["titleSize"] = rng.choice(["large", "regular", "huge"])
     if rng.random() < .4: spec["options"]["nav"] = rng.choice([True, False, "yes", 1])
+    if rng.random() < .5: spec["options"]["theme"] = rng.choice(["green", "dark", "light", "auto", 3])
+    if rng.random() < .3: spec["options"]["font"] = rng.choice(["system", "figtree", True])
+    if rng.random() < .3: spec["options"]["progress"] = rng.choice([False, True, 0, None])
+    if rng.random() < .3: spec["options"]["edit"] = rng.choice([False, True, "no"])
     if rng.random() < .4: spec["options"]["footer"] = {"on": True, "author": rng.choice(["", "Me"]), "version": rng.choice(["", "1.2"]), "date": rng.choice(["", "2025-03-09"])}
     if len(IMGS) > 1 and rng.random() < .4: spec["options"]["logo"] = "logo.png"
     spec["tabs"] = [{"title": rng.choice(["", "One", "A & B"]), "blocks": [block(None) for _ in range(rng.randint(0, 7))]} for _ in range(rng.choice([1, 1, 2, 3]))]

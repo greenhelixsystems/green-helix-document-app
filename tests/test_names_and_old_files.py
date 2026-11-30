@@ -25,7 +25,8 @@ with sync_playwright() as p:
     check("a new document downloads as name.helix.html", name == "Naming-check.helix.html" or name.endswith(".helix.html"), name)
     check("the data block says format helix, version 1", data_of(html)["format"] == "helix" and data_of(html)["version"] == 1)
     check("the visible note and the stored note say Helix document", "This is a Helix document" in html and data_of(html)["about"].startswith("This is a Helix document"))
-    check("no old name appears anywhere in a new file", not re.search(r"hlx|HLX", html), re.findall(r".{20}(?:hlx|HLX).{20}", html)[:2])
+    plain = re.sub(r"data:[\w/+.-]+;base64,[A-Za-z0-9+/=]+", "", html)  # embedded data (the font) can contain any letters
+    check("no old name appears anywhere in a new file", not re.search(r"hlx|HLX", plain), re.findall(r".{20}(?:hlx|HLX).{20}", plain)[:2])
     check("the Python tool accepts it without notes about age", helix.check_document(html)[0] == [] and not any("before version 1.0" in n for n in helix.check_document(html)[1]), helix.check_document(html))
 
     # files made before 1.0 still open, and saving them writes the new format and name

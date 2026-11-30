@@ -1,6 +1,6 @@
 # Helix quickstart for AI assistants
 
-*Paste this into an assistant's standing instructions. Helix 1.2.*
+*Paste this into an assistant's standing instructions. Helix 1.3.*
 
 When you receive a `.helix.html` file:
 
@@ -11,5 +11,7 @@ When you receive a `.helix.html` file:
 5. To revise, keep every id. With code, use `python helix.py patch FILE patch.json`, which writes `Name_v1.1.helix.html`. Raise the version: minor (1 to 1.1) normally, major (2) only for substantial change.
 6. Put your report in the patch's `log`: `by`, `summary`, `status: submitted`, `task`, `questions`, `next`, and `review: true` if a person should look. It is saved in the file's Revision Log. Add what the next reader needs to the AI Notes. Never mark work reviewed or approved.
 7. Hand back **one file**, the new `Name_v1.1.helix.html`, plus two lines for the person. Without code, reply with the report and your ops as JSON (`helixReturn`, `doc`, `base`, `patch`) for the person to apply.
+
+When you **create** a document, make it look finished, not like pasted Markdown: open with stats or a callout, then use bars, steps, flow, cards, compare and copy blocks for what they fit, grouped under headings. See "Make it look finished" in `HELIX-guide.md`.
 
 Details: `HELIX-WORKFLOW.md`. Full specification: `HELIX-guide.md`. Tool: `helix.py` (standard Python, no installs).

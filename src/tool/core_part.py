@@ -5,6 +5,7 @@ import base64
 import datetime
 import hashlib
 import json
+import math
 
 _MONTHS = "January February March April May June July August September October November December".split()
 
@@ -27,6 +28,24 @@ def fingerprint(a):
     if not a.get("sha"):
         a["sha"] = hashlib.sha256(base64.b64decode(a["b64"])).hexdigest()
     return a["sha"]
+
+
+def _bar_num(s):
+    m = re.search(r"-?[0-9]+(?:\.[0-9]+)?", _s(s).replace(",", ""))
+    return float(m.group(0)) if m else 0.0
+
+
+def _copy_text(t):
+    lines = _s(t).split("\n")
+    while lines and not trim(lines[0]):
+        lines.pop(0)
+    while lines and not trim(lines[-1]):
+        lines.pop()
+    return "\n".join(lines)
+
+
+def _md_or_empty(body):
+    return '<div class="rich md">' + md_render(body) + "</div>" if trim(body) else ""
 
 
 def _section(b, inner):
@@ -94,15 +113,52 @@ def _render_block(b, doc, assets):
     if t == "cards":
         li = []
         for it in b["items"]:
-            if not (trim(it["title"]) or trim(it["body"]) or it["tags"]):
+            mk = trim(_s(it.get("mark")))
+            if not (trim(it["title"]) or trim(it["body"]) or it["tags"] or mk):
                 continue
-            li.append("<li>" + ('<span class="cn" aria-hidden="true">' + str(len(li) + 1) + "</span>" if b["numbered"] else "") + "<div>"
-                      + ("<h3>" + esc(trim(it["title"])) + "</h3>" if trim(it["title"]) else "")
+            li.append("<li" + (' class="k-' + it["tone"] + '"' if _has(CHIP, it.get("tone")) else "") + ">"
+                      + ('<span class="cn" aria-hidden="true">' + str(len(li) + 1) + "</span>" if b["numbered"] else "") + "<div>"
+                      + ("<h3>" + ('<span class="mark">' + esc(mk) + "</span>" if mk else "") + esc(trim(it["title"])) + "</h3>" if (trim(it["title"]) or mk) else "")
                       + ('<div class="rich md">' + md_render(it["body"]) + "</div>" if trim(it["body"]) else "") + "</div>"
                       + ('<p class="ctags">' + "".join('<span class="chip t-' + g["tone"] + '">' + esc(trim(g["text"])) + "</span>" for g in it["tags"]) + "</p>" if it["tags"] else "")
                       + "</li>")
         li = "".join(li)
-        return _section(b, '<ol class="cards' + ("" if b["numbered"] else " plain") + '">' + li + "</ol>" if li else "") if (li or trim(b["title"])) else ""
+        return _section(b, '<ol class="cards' + ("" if b["numbered"] else " plain") + (" grid" if b.get("grid") else "") + '">' + li + "</ol>" if li else "") if (li or trim(b["title"])) else ""
+    if t == "steps":
+        li = "".join("<li>" + ('<span class="when">' + esc(trim(it["when"])) + "</span>" if trim(it["when"]) else "") + ("<h3>" + esc(trim(it["title"])) + "</h3>" if trim(it["title"]) else "")
+                     + _md_or_empty(it["body"]) + "</li>" for it in b["items"] if trim(it["when"]) or trim(it["title"]) or trim(it["body"]))
+        return _section(b, '<ol class="steps">' + li + "</ol>" if li else "") if (li or trim(b["title"])) else ""
+    if t == "flow":
+        li = "".join('<li><div class="fb">' + ("<b>" + esc(trim(it["title"])) + "</b>" if trim(it["title"]) else "") + ("<span>" + esc(trim(it["body"])) + "</span>" if trim(it["body"]) else "") + "</div></li>"
+                     for it in b["items"] if trim(it["title"]) or trim(it["body"]))
+        return _section(b, '<ol class="flow' + (" end" if b["end"] else "") + '">' + li + "</ol>" if li else "") if (li or trim(b["title"])) else ""
+    if t == "bars":
+        its = [it for it in b["items"] if trim(it["label"]) or trim(it["value"])]
+        mx = 0.0
+        for it in its:
+            v = _bar_num(it["value"])
+            if v > mx:
+                mx = v
+        d = ""
+        for it in its:
+            v = _bar_num(it["value"])
+            n = int(math.floor(v / mx * 1000 + 0.5)) if mx > 0 and v > 0 else 0
+            d += ('<div class="br"><span class="bl">' + esc(trim(it["label"])) + '</span><span class="bt"><i style="width:' + str(n // 10) + ("." + str(n % 10) if n % 10 else "") + '%"></i></span><b class="bv">'
+                  + esc(trim(it["value"])) + "</b>" + ('<span class="bn">' + esc(trim(it["note"])) + "</span>" if trim(it["note"]) else "") + "</div>")
+        return _section(b, '<div class="bars">' + d + "</div>" if d else "") if (d or trim(b["title"])) else ""
+    if t == "compare":
+        d = "".join('<div class="cmpc k-' + (it["tone"] if _has(CHIP, it["tone"]) else "neutral") + '">' + ("<h3>" + esc(trim(it["title"])) + "</h3>" if trim(it["title"]) else "") + _md_or_empty(it["body"]) + "</div>"
+                    for it in b["items"] if trim(it["title"]) or trim(it["body"]))
+        return _section(b, '<div class="cmp">' + d + "</div>" if d else "") if (d or trim(b["title"])) else ""
+    if t == "copy":
+        c = _copy_text(b["text"])
+        return _section(b, '<div class="copy"><pre tabindex="0">' + esc(c) + '</pre><p class="cph">Click the text to select all of it, then copy.</p></div>' if c else "") if (c or trim(b["title"])) else ""
+    if t == "quote":
+        ps = "".join("<p>" + esc(trim(p)) + "</p>" for p in _paras(b["text"]))
+        if not ps and not trim(b["title"]):
+            return ""
+        return ('<section class="quote" id="s-' + b["id"] + '">' + ("<h2>" + esc(trim(b["title"])) + "</h2>" if trim(b["title"]) else "") + "<figure><blockquote>" + ps + "</blockquote>"
+                + ("<figcaption>" + esc(trim(b["cite"])) + "</figcaption>" if trim(b["cite"]) else "") + "</figure></section>")
     if t == "sources":
         out = ""
         for g, items in _source_groups(b):
@@ -210,13 +266,13 @@ def hx_panels(doc, assets):
         if ai.get("work"):
             p += _work_html(doc, assets, ai["work"])
         if p:
-            out += '<details class="hx"><summary>AI Notes</summary>\n' + p + "</details>\n"
+            out += '<details class="hx hx-ai" name="hx"><summary>AI Notes</summary>\n<div class="hxp">' + p + "</div></details>\n"
     log = doc["meta"]["log"]
     if log:
         lab = doc["meta"]["rev"]["label"]
-        out += ('<details class="hx"><summary>Revision Log' + (' <span class="hxv">v' + esc(lab) + "</span>" if lab else "") + '</summary>\n<ul class="hxl">'
-                + "".join(_log_li(doc, assets, e) for e in reversed(log)) + "</ul></details>\n")
-    return '<div class="hxbar">\n' + out + "</div>\n" if out else ""
+        out += ('<details class="hx hx-log" name="hx"><summary>Revision Log' + (' <span class="hxv">v' + esc(lab) + "</span>" if lab else "") + '</summary>\n<div class="hxp"><ul class="hxl">'
+                + "".join(_log_li(doc, assets, e) for e in reversed(log)) + "</ul></div></details>\n")
+    return out
 
 
 def chip_html(x):
@@ -260,15 +316,10 @@ def _render_tab(t, doc, assets):
         else:
             body += parts[i][0] + "\n"
             i += 1
-    nav = ""
-    if doc["options"]["toc"] and len(toc) > 1:
-        nav = ('<nav class="toc" aria-label="Contents"><section><h2>Contents</h2><ul>'
-               + "".join("<li" + (' class="sub"' if sub else "") + '><a href="#s-' + id_ + '">' + esc(tx) + "</a></li>" for id_, tx, sub in toc) + "</ul></section></nav>\n")
-    top = [(id_, tx) for id_, tx, sub in toc if not sub]
-    bar = ""
-    if doc["options"].get("nav") is True and len(top) > 1:
-        bar = '<nav class="secbar" aria-label="Sections">' + "".join('<a href="#s-' + id_ + '">' + esc(tx) + "</a>" for id_, tx in top) + "</nav>\n"
-    return bar + nav + body
+    if not ((doc["options"]["toc"] or doc["options"].get("nav") is True) and len(toc) > 1):
+        return body
+    return ('<div class="lay">\n<nav class="toc" aria-label="Contents"><p class="toch">Contents</p><ul>'
+            + "".join("<li" + (' class="sub"' if sub else "") + '><a href="#s-' + id_ + '">' + esc(tx) + "</a></li>" for id_, tx, sub in toc) + '</ul></nav>\n<div class="col">\n' + body + "</div>\n</div>\n")
 
 
 def about_html(has_files):
@@ -353,7 +404,7 @@ def render(doc, assets, today=None):
                 + "</div>\n")
         tabcss = (".tabs:not(:has(.panel:target,.panel :target)) .tabbar a:first-child,"
                   + ",".join(".tabs:has(#t-" + t["id"] + ":target,#t-" + t["id"] + ' :target) .tabbar a[href="#t-' + t["id"] + '"]' for t in doc["tabs"])
-                  + "{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}")
+                  + "{color:var(--strong);background:var(--card);box-shadow:inset 0 3px 0 var(--accent),inset 1px 0 0 var(--line2),inset -1px 0 0 var(--line2)}")
     f = doc["options"]["footer"]
     foot = ""
     if f and f["on"]:
@@ -373,30 +424,31 @@ def render(doc, assets, today=None):
     op = doc["options"]
     eb = trim(op.get("eyebrow", ""))
     facts = op.get("facts", [])
-    h1 = (('<p class="eyebrow">' + esc(eb) + "</p>\n" if eb else "") + "<h1" + (' class="lg"' if op.get("titleSize") == "large" else "") + ">" + esc(title) + "</h1>\n"
+    th = op.get("theme") if _has(THEMES, op.get("theme")) else "green"
+    h1 = ('<header class="top">\n' + ('<img class="logo" id="asset-' + doc["options"]["logo"] + '" alt="Logo" src="data:' + lg["type"] + ";base64," + lg["b64"] + '">\n' if lg else "")
+          + '<div class="ht">\n' + ('<p class="status st-' + st + '">' + STATUS[st] + "</p>\n" if st else "") + ('<p class="eyebrow">' + esc(eb) + "</p>\n" if eb else "")
+          + "<h1" + (' class="lg"' if op.get("titleSize") == "large" else "") + ">" + esc(title) + "</h1>\n"
           + ('<p class="sub">' + esc(trim(doc["subtitle"])) + "</p>\n" if trim(doc["subtitle"]) else "")
-          + ('<ul class="facts">' + "".join("<li>" + esc(trim(x)) + "</li>" for x in facts) + "</ul>\n" if facts else ""))
-    if lg or st:
-        h1 = ('<header class="head">\n' + ('<img class="logo" id="asset-' + doc["options"]["logo"] + '" alt="Logo" src="data:' + lg["type"] + ";base64," + lg["b64"] + '">\n' if lg else "")
-              + '<div class="ht">\n' + ('<p class="status st-' + st + '">' + STATUS[st] + "</p>\n" if st else "") + h1 + "</div>\n</header>\n")
-    ac = ACCENTS.get(doc["options"]["accent"])
-    tint = ""
-    if ac and doc["options"]["accent"] != "green":
-        tint = (":root{--accent:" + ac[1] + ";--accent-ink:" + ac[2] + ";--accent-text:" + ac[5] + "}"
-                + "@media (prefers-color-scheme:dark){:root{--accent:" + ac[3] + ";--accent-ink:" + ac[4] + ";--accent-text:" + ac[3] + "}}")
+          + ('<ul class="facts">' + "".join("<li>" + esc(trim(x)) + "</li>" for x in facts) + "</ul>\n" if facts else "") + "</div>\n</header>\n")
+    bar = ('<div class="hxbar">\n' + hx_panels(doc, assets) + '<span class="sp"></span>\n<div class="thsw" role="radiogroup" aria-label="Colour theme">'
+           + "".join('<input type="radio" class="vh" name="hx-theme" id="hx-th-' + k + '"' + (" checked" if k == th else "") + '><label for="hx-th-' + k + '">' + THEMES[k] + "</label>" for k in THEMES) + "</div>\n"
+           + ("" if op.get("edit") is False else '<a class="hxbtn hxedit" href="' + EDIT_URL + '" target="_blank" rel="noopener noreferrer" title="Open the Green Helix Document Editor, then drop this file into it">Edit</a>\n')
+           + "</div>\n")
     n_files = len(assets) - (1 if doc["options"]["logo"] in assets else 0)
-    return ('<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+    return ('<!DOCTYPE html>\n<html lang="en" data-theme="' + th + '">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
             + '<meta http-equiv="Content-Security-Policy" content="' + DOC_CSP + '">\n<meta name="generator" content="' + GENERATOR + '">\n'
             + "<title>" + esc(title) + "</title>\n" + ('<link rel="icon" href="data:' + lg["type"] + ";base64," + lg["b64"] + '">\n' if lg and lg["bytes"] <= ICON_MAX else "")
-            + '<script type="application/json" id="doc-source">' + source + "</script>\n<style>" + DOC_CSS + tint + tabcss + "</style>\n</head>\n<body>\n<main>\n"
-            + h1 + hx_panels(doc, assets) + body + foot + (about_html(n_files > 0) if doc["options"]["about"] else "") + "</main>\n</body>\n</html>\n")
+            + '<script type="application/json" id="doc-source">' + source + "</script>\n<style>" + DOC_CSS + tabcss + ("" if op.get("font") == "system" else DOC_FONT) + "</style>\n</head>\n<body>\n"
+            + ("" if op.get("progress") is False else '<div class="hxprog" aria-hidden="true"></div>\n') + "<main>\n"
+            + h1 + bar + body + foot + (about_html(n_files > 0) if doc["options"]["about"] else "") + "</main>\n</body>\n</html>\n")
 
 
 # ---------------------------------------------------------------------------
 # Loading: a port of the editor's loader. It accepts the JSON stored in a document
 # (and the older layouts) and returns a clean document plus its attachments.
 # ---------------------------------------------------------------------------
-_BLOCK_TYPES = ("heading", "text", "markdown", "images", "table", "collapsible", "checklist", "callout", "files", "stats", "cards", "sources")
+_BLOCK_TYPES = ("heading", "text", "markdown", "images", "table", "collapsible", "checklist", "callout", "files", "stats", "cards", "sources",
+                "steps", "flow", "bars", "compare", "copy", "quote")
 
 
 def _s(x):
@@ -569,6 +621,15 @@ def load_data(data, find, ids=None):
         nd["options"]["titleSize"] = "large"
     if op.get("nav") is True:
         nd["options"]["nav"] = True
+    # Settings added in 1.3, likewise kept only when they differ from the default.
+    if _has(THEMES, op.get("theme")) and op.get("theme") != "green":
+        nd["options"]["theme"] = op["theme"]
+    if op.get("font") == "system":
+        nd["options"]["font"] = "system"
+    if op.get("progress") is False:
+        nd["options"]["progress"] = False
+    if op.get("edit") is False:
+        nd["options"]["edit"] = False
     assets = {}
     state = {"missing": 0, "bad": [], "seen": set()}
 
@@ -660,13 +721,20 @@ def load_data(data, find, ids=None):
                 if t == "cards":
                     its = s.get("items") if isinstance(s.get("items"), list) else []
                     b["numbered"] = s.get("numbered") is not False
+                    if s.get("grid") is True:
+                        b["grid"] = True
                     b["items"] = []
                     for i in its:
                         i = i if isinstance(i, dict) else {}
                         tg = i.get("tags") if isinstance(i.get("tags"), list) else []
-                        b["items"].append({"title": _s(i.get("title")), "body": _s(i.get("body")).replace("\r\n", "\n").replace("\r", "\n"),
-                                           "tags": [{"text": _s(g.get("text")), "tone": g.get("tone") if _has(CHIP, g.get("tone")) else "neutral"}
-                                                    for g in tg if isinstance(g, dict) and trim(_s(g.get("text")))]})
+                        c = {"title": _s(i.get("title")), "body": _s(i.get("body")).replace("\r\n", "\n").replace("\r", "\n"),
+                             "tags": [{"text": _s(g.get("text")), "tone": g.get("tone") if _has(CHIP, g.get("tone")) else "neutral"}
+                                      for g in tg if isinstance(g, dict) and trim(_s(g.get("text")))]}
+                        if trim(_s(i.get("mark"))):
+                            c["mark"] = _s(i.get("mark"))
+                        if _has(CHIP, i.get("tone")):
+                            c["tone"] = i["tone"]
+                        b["items"].append(c)
                     if not b["items"]:
                         b["items"] = [{"title": "", "body": "", "tags": []}]
                 if t == "sources":
@@ -680,6 +748,24 @@ def load_data(data, find, ids=None):
                                            "group": _s(i.get("group")), "note": _s(i.get("note"))})
                     if not b["items"]:
                         b["items"] = [{"title": "", "url": "", "accessed": "", "group": "", "note": ""}]
+                if t in ("steps", "flow", "bars", "compare"):
+                    its = [i if isinstance(i, dict) else {} for i in (s.get("items") if isinstance(s.get("items"), list) else [])]
+                    lf = lambda x: _s(x).replace("\r\n", "\n").replace("\r", "\n")
+                    if t == "steps":
+                        b["items"] = [{"when": _s(i.get("when")), "title": _s(i.get("title")), "body": lf(i.get("body"))} for i in its] or [{"when": "", "title": "", "body": ""}]
+                    if t == "flow":
+                        b["end"] = _b(s.get("end"))
+                        b["items"] = [{"title": _s(i.get("title")), "body": _s(i.get("body"))} for i in its] or [{"title": "", "body": ""}]
+                    if t == "bars":
+                        b["items"] = [{"label": _s(i.get("label")), "value": _s(i.get("value")), "note": _s(i.get("note"))} for i in its] or [{"label": "", "value": "", "note": ""}]
+                    if t == "compare":
+                        b["items"] = ([{"title": _s(i.get("title")), "body": lf(i.get("body")), "tone": i.get("tone") if _has(CHIP, i.get("tone")) else "neutral"} for i in its]
+                                      or [{"title": "", "body": "", "tone": "neutral"}])
+                if t == "copy":
+                    b["text"] = _s(s.get("text")).replace("\r\n", "\n").replace("\r", "\n")
+                if t == "quote":
+                    b["text"] = _s(s.get("text"))
+                    b["cite"] = _s(s.get("cite"))
                 if t == "collapsible":
                     its = s.get("items") if isinstance(s.get("items"), list) else []
                     b["items"] = [{"summary": _s(i.get("summary") if isinstance(i, dict) else None), "body": _s(i.get("body") if isinstance(i, dict) else None)} for i in its]

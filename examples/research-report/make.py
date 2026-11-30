@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rebuild this example: a research report in the Helix 1.2 report style.
+"""Rebuild this example: a research report in the Helix report style.
 
     python examples/research-report/make.py
 

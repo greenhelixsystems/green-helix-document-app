@@ -73,9 +73,19 @@ def block_text(b, assets):
     if t == "stats":
         return "\n".join(" ".join(x for x in (it["value"], it["label"], it["note"]) if trim(x)) for it in b["items"])
     if t == "cards":
-        return "\n".join(it["title"] + (" [" + ", ".join(g["text"] for g in it["tags"]) + "]" if it["tags"] else "") + ("\n" + it["body"] if trim(it["body"]) else "") for it in b["items"])
+        return "\n".join((it["mark"] + " " if it.get("mark") else "") + it["title"] + (" [" + ", ".join(g["text"] for g in it["tags"]) + "]" if it["tags"] else "") + ("\n" + it["body"] if trim(it["body"]) else "") for it in b["items"])
     if t == "sources":
         return "\n".join(" ".join(x for x in (it["group"], it["title"], it["url"], it["accessed"], it["note"]) if trim(x)) for it in b["items"])
+    if t == "steps":
+        return "\n".join(" ".join(x for x in (it["when"], it["title"]) if trim(x)) + ("\n" + it["body"] if trim(it["body"]) else "") for it in b["items"])
+    if t in ("flow", "compare"):
+        return "\n".join(it["title"] + ("\n" + it["body"] if trim(it["body"]) else "") for it in b["items"])
+    if t == "bars":
+        return "\n".join(" ".join(x for x in (it["label"], it["value"], it["note"]) if trim(x)) for it in b["items"])
+    if t == "copy":
+        return b["text"]
+    if t == "quote":
+        return b["text"] + ("\n" + b["cite"] if trim(b["cite"]) else "")
     return ""
 
 

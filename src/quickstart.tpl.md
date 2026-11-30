@@ -12,4 +12,6 @@ When you receive a `.helix.html` file:
 6. Put your report in the patch's `log`: `by`, `summary`, `status: submitted`, `task`, `questions`, `next`, and `review: true` if a person should look. It is saved in the file's Revision Log. Add what the next reader needs to the AI Notes. Never mark work reviewed or approved.
 7. Hand back **one file**, the new `Name_v1.1.helix.html`, plus two lines for the person. Without code, reply with the report and your ops as JSON (`helixReturn`, `doc`, `base`, `patch`) for the person to apply.
 
+When you **create** a document, make it look finished, not like pasted Markdown: open with stats or a callout, then use bars, steps, flow, cards, compare and copy blocks for what they fit, grouped under headings. See "Make it look finished" in `HELIX-guide.md`.
+
 Details: `HELIX-WORKFLOW.md`. Full specification: `HELIX-guide.md`. Tool: `helix.py` (standard Python, no installs).
