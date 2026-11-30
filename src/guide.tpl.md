@@ -392,12 +392,13 @@ To preview what a Markdown file will look like: `python helix.py md notes.md` pr
 
 ## 7. HTML in a text block
 
-Only these tags survive: `<p>`, `<br>`, `<strong>`, `<em>`, `<a href>`, `<ul>`, `<ol>`, `<li>`.
+Only these tags survive: `<p>`, `<br>`, `<strong>`, `<em>`, `<a href>`, `<ul>`, `<ol>`, `<li>`, and since 1.4 `<h3>`, `<h4>`, `<blockquote>` and `<code>`.
 
 - `<b>` becomes `<strong>`, `<i>` becomes `<em>`, `<div>` becomes `<p>`.
+- `<h1>` to `<h3>` become `<h3>`; `<h4>` to `<h6>` become `<h4>` (1.4). Empty headings are dropped, like empty paragraphs.
 - Any other tag is removed and its text kept. `<script>` and `<style>` go with their contents.
 - Links follow the same rules as in section 6.
-- There are no headings inside a text block. Use the block's `title`, or a separate `heading` block.
+- Headings inside a text block are for sub-points. Start a new section with the block's `title`, or a separate `heading` block.
 
 Prefer `text` (plain) or `markdown` over `html`. They are simpler and cannot go wrong.
 
@@ -435,8 +436,10 @@ To **revise** a document without code: read the JSON at the top of the file (sto
 
 ## 10. Opening, editing and sharing
 
-- The user opens the file in the Green Helix Document Editor to change it. Everything is kept: tabs, blocks, attachments, options.
-- The editor's **Export for AI (.zip)** makes the same `content.md`, `files/`, `images/` and `SHA256SUMS.txt` that `unpack` makes.
+- The user opens the file in the Green Helix Document Editor to change it (the file's **Edit** button opens the online editor; dropping the file onto it opens it). Everything is kept: tabs, blocks, attachments, options.
+- In the editor, **Save** writes back over the same file where the browser allows it (Chrome and Edge), and every save that changes something records the next version (1, 1.1, 1.2, or 2 when the person ticks *major*). Recent files reopen in one click, and unsaved changes are kept on the device until the next save.
+- Pasting into the editor keeps formatting: into a text block as headings, lists, bold, quotes and links; with nothing selected, as separate blocks (sections from headings, tables, callouts from `> [!warning]`-style quotes, checklists from task lists). Markdown blocks have a **Convert to blocks** button that does the same. So an assistant's Markdown answer can be pasted in as a finished document.
+- "Export all images and files" in the editor's Options makes the same `files/`, `images/` and `SHA256SUMS.txt` that `unpack` makes.
 - Anyone can open the file in a browser, on a phone or computer, and print it. Print includes every tab.
 
 ## 11. Getting the script out of this guide

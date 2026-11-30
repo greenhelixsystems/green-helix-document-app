@@ -12,7 +12,7 @@ with sync_playwright() as p:
     page.on("console", lambda m: errs.append(m.text[:200]) if m.type == "error" else None); page.on("pageerror", lambda e: errs.append(str(e)[:200])); page.on("dialog", lambda d: d.accept())
     page.goto("file://" + ED)
     state = lambda: json.loads(page.evaluate("JSON.stringify(window.__pde.state())"))
-    check("six starting points are offered", [x.strip() for x in page.locator("#templates button").all_inner_texts()] == ["Blank", "Project tracker", "Meeting notes", "Client package", "Client delivery", "AI hand-over"], page.locator("#templates button").all_inner_texts())
+    check("ten starting points are offered (four added in 1.4)", [x.strip() for x in page.locator("#templates button").all_inner_texts()] == ["Blank", "Quick note", "Summary report", "Research review", "Playbook", "Project tracker", "Meeting notes", "Client package", "Client delivery", "AI hand-over"], page.locator("#templates button").all_inner_texts())
     def save(name):
         with page.expect_download() as d: page.click("#btn-copy")
         pth = T + "/" + name; d.value.save_as(pth); return open(pth, encoding="utf-8").read()

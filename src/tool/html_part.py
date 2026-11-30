@@ -402,7 +402,8 @@ def _clean_node(node):
         tg = n.tag
         if tg in ("script", "style", "template"):
             continue
-        t = {"p": "p", "div": "p", "br": "br", "strong": "strong", "b": "strong", "em": "em", "i": "em", "a": "a", "ul": "ul", "ol": "ol", "li": "li"}.get(tg)
+        t = {"p": "p", "div": "p", "br": "br", "strong": "strong", "b": "strong", "em": "em", "i": "em", "a": "a", "ul": "ul", "ol": "ol", "li": "li",
+             "h1": "h3", "h2": "h3", "h3": "h3", "h4": "h4", "h5": "h4", "h6": "h4", "blockquote": "blockquote", "code": "code"}.get(tg)
         inner = _clean_node(n)
         if not t:
             out.append(inner)
@@ -414,7 +415,7 @@ def _clean_node(node):
                 out.append('<a href="' + esc(hr) + '"' + ("" if hr[0] == "#" else ' target="_blank" rel="noopener noreferrer"') + ">" + inner + "</a>")
             else:
                 out.append(inner)
-        elif t == "p" and not trim(inner.replace("<br>", "")):
+        elif t in ("p", "h3", "h4") and not trim(inner.replace("<br>", "")):
             out.append("")
         else:
             out.append("<" + t + ">" + inner + "</" + t + ">")
@@ -422,5 +423,5 @@ def _clean_node(node):
 
 
 def sanitize(html):
-    """Reduce rich text to paragraphs, line breaks, bold, italic, links and lists."""
+    """Reduce rich text to paragraphs, headings (h3, h4), quotes, line breaks, bold, italic, inline code, links and lists."""
     return _clean_node(parse_fragment(html))

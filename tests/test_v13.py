@@ -35,7 +35,7 @@ base = {"title": "Version 1.3", "subtitle": "Every new piece", "id": "hx-0000000
 r, h = build(base, "main")
 check("a 1.3 document builds and passes check", r.returncode == 0 and hx.check_document(h)[0] == [], (r.stdout, hx.check_document(h)))
 d = data_of(h)
-check("spec 1.3, format version still 1", d["spec"] == "1.3" and d["version"] == 1)
+check("spec 1.3 or later, format version still 1", d["spec"] in ("1.3", "1.4") and d["version"] == 1)
 check("contents are on by default for new documents", d["options"]["toc"] is True and '<nav class="toc" aria-label="Contents">' in h)
 check("default-valued 1.3 settings are not stored (older readers see the same options)", not any(k in d["options"] for k in ("theme", "font", "progress", "edit")), d["options"])
 check("the security line allows embedded fonts and nothing else new", "font-src data:;" in h and "connect-src" not in h and "script-src" not in h.split("<body>")[0].replace('type="application/json"', ""))

@@ -2,6 +2,30 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [semantic versioning](https://semver.org/).
 
+## [1.4.0] - 2026-11-30
+
+Faster editing. Almost everything is in the editor; the one format change is that text blocks keep headings, quotes and inline code, so pasted formatting survives. The data block says `"spec": "1.4"`.
+
+### Editor
+- **Save in place:** Save writes back over the same file where the browser allows it (Chrome and Edge), instead of asking for a new file each version. Every save that changes something records the next version (1, 1.1, 1.2; tick *major* for 2), with its own Revision Log entry. A save with no changes records nothing. When the file name carries the old version (`Plan_v1.1.helix.html`), the editor renames it where the browser supports that.
+- **Recent files:** Open lists the files opened or saved on this device for one-click reopening (Chrome and Edge). The Edit-button landing page lists them too.
+- **Draft autosave:** changes are kept on the device a second after each edit, without touching the file or the version. Reopening the editor offers to restore them. Saving clears them.
+- **Paste with formatting:** pasting into a text block keeps headings, bold, italics, lists, quotes, inline code and links from Word, Google Docs, web pages and AI chats, and drops their styling. Markdown text (an assistant's Copy button) is formatted on paste.
+- **Paste as blocks:** pasting with nothing selected turns the content into blocks: a single top heading becomes the title, section headings become block titles (or group headings when there are two levels), tables become table blocks, `> [!warning]`-style quotes become callouts, task lists become checklists, and Obsidian `[[links]]` become plain text. Pasted images become an Images block. One Ctrl+Z undoes the whole paste.
+- **Convert to blocks** on Markdown blocks does the same for Markdown already in the document.
+- **Type / in an empty text block** to open the block picker; the chosen block takes its place.
+- **Heading and Quote buttons** in the text toolbar.
+- **Word count** beside the size gauge.
+- **New starting points:** Quick note, Summary report, Research review and Playbook (tabbed), alongside the existing six.
+- "Start a new version on the next save" is gone: every save is a new version.
+
+### Format, helix.py and guides
+- Text blocks keep `<h3>`, `<h4>`, `<blockquote>` and `<code>` (`<h1>`, `<h2>` become `<h3>`; `<h5>`, `<h6>` become `<h4>`). `helix.py` sanitises and exports them to Markdown exactly like the editor.
+- Guide sections 7 and 10 describe the new tags, saving and pasting. New test suite `tests/test_v14.py`.
+
+### For apps that write Helix files
+Allow the four new tags in text-block HTML (guide section 7) and write `"spec": "1.4"`. Nothing else changes.
+
 ## [1.3.0] - 2026-11-30
 
 A new look that matches the Green Helix OS Design Standard V1.1, three themes that readers can switch without scripts, and six new blocks. Files stay script-free; the data block says `"spec": "1.3"`. A 1.3 reader keeps the revision hash of every older file.

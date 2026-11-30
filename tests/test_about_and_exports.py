@@ -91,7 +91,7 @@ with sync_playwright() as p:
     check("data block ends before the first embedded file", js_end < first_b64, (js_end, first_b64))
     check("only 1 script element in the whole file", html.count("<script") == 1 and html.count("</script>") == 1)
     check("everything an AI needs sits in the first 40 KB", js_end < 40000, js_end)
-    check("format helix version 1, spec 1.3, generator " + short_ver, src["format"] == "helix" and src["version"] == 1 and src["spec"] == "1.3" and ('Document Editor %s"' % short_ver) in html)
+    check("format helix version 1, spec 1.4, generator " + short_ver, src["format"] == "helix" and src["version"] == 1 and src["spec"] == "1.4" and ('Document Editor %s"' % short_ver) in html)
     check("data lists every attachment with a fingerprint", all(v.get("sha256") for v in src["assets"].values()) and len(src["assets"]) == 2)
     check("data block has no file bytes in it", "base64," not in html[:js_end] and "data:image" not in html[:js_end] and "data:application" not in html[:js_end])
 

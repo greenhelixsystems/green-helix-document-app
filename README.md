@@ -4,7 +4,7 @@ Make one file that holds a whole deliverable: written sections, tables, checklis
 
 These files are called **Helix documents** and end in `.helix.html`. The editor that makes them is a single HTML file you can keep, run offline, or install on a phone.
 
-**Version 1.3.** Open source: code under Apache-2.0, written material under CC BY 4.0 (see [NOTICE.md](NOTICE.md)).
+**Version 1.4.** Open source: code under Apache-2.0, written material under CC BY 4.0 (see [NOTICE.md](NOTICE.md)).
 
 ## Try it
 
@@ -23,13 +23,13 @@ Nothing you type or attach leaves your device. There is no server, no account an
 - **Tabs and blocks.** Headings, rich text, Markdown, callouts, checklists, tables, collapsible sections, image galleries, file lists, stat tiles, cards, timelines, flows, bar comparisons, compare columns, copy-ready text, quotes and sources.
 - **Attached files, byte for byte.** Files are embedded exactly as they were. Each can carry a SHA-256 fingerprint so the reader can confirm it has not changed.
 - **Looks right everywhere** (redesigned in 1.3). Three themes readers can switch in the file (Green Helix, Dark and White) with no scripts, the Figtree typeface embedded, contents beside the page on a computer and as shortcuts on a phone, a reading-progress bar, a print layout that includes every tab, an optional logo, status label (Draft, For review, Final) and footer.
-- **Starting points.** Blank, project tracker, meeting notes, client package, client delivery and AI hand-over.
+- **Starting points.** Blank, quick note, summary report, research review, playbook, project tracker, meeting notes, client package, client delivery and AI hand-over.
 - **Readable by people and machines.** The complete content is also stored as JSON at the very start of the file, with a visible "About this file" note explaining it. `helix.py unpack` produces plain `content.md` plus the original files when loose files are wanted, but an AI does not need them.
 - **AI Notes and a Revision Log** (new in 1.1). Two small buttons under the title. *AI Notes* hold instructions for AI assistants, the sections to focus on, the sections to leave alone and an optional assignment. *Revision Log* shows every version: who changed what, and when. Both are visible to readers, collapsed by default and never printed.
 - **Report-style blocks** (new in 1.2). Stat tiles, numbered option cards with coloured tags, status chips in tables, Danger and Success callouts, and a sources block that records when each source was read. An optional title area (a small line above the title, key-fact pills, a large title) and contents beside the page make long reports easy to read. See [the example report](examples/research-report/).
 - **More ways to show things** (new in 1.3). Timelines, process flows, bar comparisons, Do / Don't columns, copy-ready text and quotes, plus verdict cards with an ID and a coloured edge. In the editor, the common blocks sit on the Add row and the rest are one click away in a searchable picker.
 - **Versions that travel with the file** (new in 1.1). Each document has a permanent id and a version number. Saving changes makes the next version, named `Report_v1.1.helix.html`. Ids of tabs, blocks and files never change, so an assistant can change one section and leave everything else byte for byte.
-- **Easy to reopen.** Open the file in the editor and everything is editable again: tabs, blocks, attachments and options.
+- **Easy to reopen and quick to edit** (faster in 1.4). Open the file in the editor (or press its Edit button and drop it in) and everything is editable again. Save writes back over the same file and records the next version; recent files reopen in one click; unsaved changes are kept on your device. Paste from Word, Google Docs, web pages or an AI chat and the formatting is kept, or paste with nothing selected to turn the content into finished blocks.
 
 ## The format in a minute
 

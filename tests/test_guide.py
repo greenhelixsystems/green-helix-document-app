@@ -57,7 +57,8 @@ for name, got, want in claims:
     if want is None: check("claim: " + name, 'href="#x"' in got and 'href="mailto:a@b.c"' in got, got)
     else: check("claim: " + name, got == want, got)
 # text block html rules from section 7
-claims7 = [("b/i/div", hlx.sanitize("<b>x</b><i>y</i><div>z</div>"), "<strong>x</strong><em>y</em><p>z</p>"), ("script dropped, other tags unwrapped", hlx.sanitize("<script>a</script><h1>t</h1><span>s</span>"), "ts"),
+claims7 = [("b/i/div", hlx.sanitize("<b>x</b><i>y</i><div>z</div>"), "<strong>x</strong><em>y</em><p>z</p>"), ("script dropped, other tags unwrapped", hlx.sanitize("<script>a</script><span>s</span><u>u</u>"), "su"),
+           ("headings become h3/h4, quotes and code kept (1.4)", hlx.sanitize("<h1>a</h1><h4>b</h4><h6>c</h6><blockquote>q</blockquote><code>x</code><h2> </h2>"), "<h3>a</h3><h4>b</h4><h4>c</h4><blockquote>q</blockquote><code>x</code>"),
            ("bare link target gets https", hlx.sanitize("<a href='example.org'>x</a>"), '<a href="https://example.org" target="_blank" rel="noopener noreferrer">x</a>')]
 for name, got, want in claims7: check("section 7: " + name, got == want, got)
 

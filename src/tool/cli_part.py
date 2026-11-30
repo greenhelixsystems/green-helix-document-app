@@ -91,6 +91,10 @@ def _ex_plain(t):
     return re.sub(r"([\\*_`\[\]])", r"\\\1", t)
 
 
+def _text_of(n):
+    return n if isinstance(n, str) else "".join(_text_of(c) for c in n.kids)
+
+
 def _ex_inl(n):
     if isinstance(n, str):
         return _ex_plain(n)
@@ -102,6 +106,9 @@ def _ex_inl(n):
         return "**" + trim(inner) + "**" if trim(inner) else inner
     if t == "em":
         return "*" + trim(inner) + "*" if trim(inner) else inner
+    if t == "code":
+        tc = _text_of(n)
+        return "`" + tc + "`" if tc and "`" not in tc else inner
     if t == "a":
         hr = n.attrs.get("href") or ""
         return "[" + inner + "](" + hr.replace(")", "%29") + ")" if hr else inner
@@ -130,7 +137,10 @@ def _ex_list(l, d):
 
 
 def _ex_html(html):
-    root = parse_fragment(html)
+    return _ex_nodes(parse_fragment(html))
+
+
+def _ex_nodes(root):
     out = []
     buf = [""]
 
@@ -142,6 +152,16 @@ def _ex_html(html):
         if not isinstance(c, str) and c.tag == "p":
             flush()
             out.append(trim(_ex_inl(c)))
+        elif not isinstance(c, str) and c.tag in ("h3", "h4"):
+            flush()
+            hx = trim(_ex_inl(c))
+            if hx:
+                out.append(("### " if c.tag == "h3" else "#### ") + hx)
+        elif not isinstance(c, str) and c.tag == "blockquote":
+            flush()
+            q = _ex_nodes(c)
+            if q:
+                out.append("\n".join("> " + l if l else ">" for l in q.split("\n")))
         elif not isinstance(c, str) and c.tag in ("ul", "ol"):
             flush()
             out.append(_ex_list(c, 0))

@@ -1,6 +1,6 @@
 # The Helix document format
 
-*Version 1 (Helix 1.3), a plain-language draft. The reference implementation is [`tools/helix.py`](../tools/helix.py); the most detailed description is section 12 of [`guide/HELIX-guide.md`](../guide/HELIX-guide.md). This text is licensed CC BY 4.0.*
+*Version 1 (Helix 1.4), a plain-language draft. The reference implementation is [`tools/helix.py`](../tools/helix.py); the most detailed description is section 12 of [`guide/HELIX-guide.md`](../guide/HELIX-guide.md). This text is licensed CC BY 4.0.*
 
 ## Goal
 
@@ -42,7 +42,7 @@ JSON with these top-level keys:
 |---|---|
 | `format` | `"helix"` (older files: `"hlx"`) |
 | `version` | `1` |
-| `spec` | `"1.3"`: the feature level. Absent in 1.0 files. |
+| `spec` | `"1.4"`: the feature level. Absent in 1.0 files. |
 | `id` | The document's permanent identity, kept across revisions |
 | `rev` | `n` (revision count), `label` (the version people see: `1`, `1.1`, `2`), `hash` (SHA-256 of the content), `parent` (the previous revision's hash) |
 | `created`, `modified` | UTC times, `YYYY-MM-DDTHH:MM:SSZ` |
@@ -58,6 +58,8 @@ JSON with these top-level keys:
 Keys appear in this order and empty values are left out, so the identity and the AI Notes come first.
 
 Block types: `heading`, `text`, `markdown`, `callout`, `checklist`, `table`, `collapsible`, `images`, `files`, and since 1.2 `stats` (stat tiles), `cards` (numbered or plain cards with coloured tags) and `sources` (title, link, date accessed, group, note), and since 1.3 `steps` (a timeline), `flow` (boxes joined by arrows), `bars` (a bar comparison), `compare` (side-by-side columns), `copy` (copy-ready text) and `quote`. Since 1.3 a card may also carry a `mark` and a `tone`, and a cards block `grid`. Callout tones are `note`, `important`, `warning`, `danger` and `success`. A table cell written as `[[Label|tone]]` shows as a status chip. The exact fields of each are in the guide (section 4 and section 12).
+
+**Rich text (1.4).** The `html` of a text block keeps `<p>`, `<br>`, `<strong>`, `<em>`, `<a href>`, `<ul>`, `<ol>`, `<li>` and, since 1.4, `<h3>`, `<h4>`, `<blockquote>` and `<code>`; everything else is reduced to its text (guide section 7).
 
 **Themes without scripts (1.3).** `<html data-theme>` names the theme the file opens in (`green`, `dark` or `light`). The tool row holds three radio inputs (`hx-th-green`, `hx-th-dark`, `hx-th-light`); the stylesheet switches its colour values with `:root:has(#hx-th-dark:checked)` and so on, so a reader can change theme with no code running. Printing always uses the light values.
 
@@ -102,4 +104,4 @@ The **Revision Log** button shows each revision: who made it, what it changed an
 
 ## Stability
 
-Version 1 is the first public version. Additions that old readers can safely ignore raise `spec` (1.1 added identity, revisions and AI Notes; 1.2 added report blocks and title-area settings; 1.3 added the design-standard stylesheet, themes, the embedded font, contents beside the page and six blocks). Software that does not know a block type leaves it out when it saves, so open files that use new blocks in software of the same version or newer. Changes that old readers cannot understand will increase `version`; software must not save over a file whose `version` it does not know. The editor keeps reading earlier versions. Software older than 1.1 does not know the 1.1 fields and drops them if it saves a 1.1 file.
+Version 1 is the first public version. Additions that old readers can safely ignore raise `spec` (1.1 added identity, revisions and AI Notes; 1.2 added report blocks and title-area settings; 1.3 added the design-standard stylesheet, themes, the embedded font, contents beside the page and six blocks; 1.4 added headings, quotes and inline code to text blocks). Software that does not know a block type leaves it out when it saves, so open files that use new blocks in software of the same version or newer. Changes that old readers cannot understand will increase `version`; software must not save over a file whose `version` it does not know. The editor keeps reading earlier versions. Software older than 1.1 does not know the 1.1 fields and drops them if it saves a 1.1 file.
