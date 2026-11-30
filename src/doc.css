@@ -68,7 +68,7 @@ details.hx[open]>summary{background:var(--accent-soft);color:var(--accent-text)}
 @supports not selector(:has(*)){.thsw{display:none}}
 
 /* ---- tabs (folder style) ---- */
-.tabbar{position:sticky;top:0;z-index:12;display:flex;gap:2px;overflow-x:auto;scrollbar-width:thin;background:var(--ground-solid);margin:0 0 28px;padding:10px 0 0;box-shadow:inset 0 -1px 0 var(--line2)}
+.tabbar{position:sticky;top:0;z-index:12;display:flex;gap:2px;overflow-x:auto;scrollbar-width:thin;background:var(--ground);background-attachment:fixed;margin:0 0 28px;padding:10px 0 0;box-shadow:inset 0 -1px 0 var(--line2)}
 .tabbar a{flex:none;padding:9px 18px 10px;border-radius:12px 12px 0 0;font-size:15px;font-weight:600;line-height:1.3;color:var(--muted);text-decoration:none;white-space:nowrap}
 .tabbar a:hover{color:var(--strong);background:var(--hover)}
 .panel{display:none}
@@ -78,7 +78,8 @@ details.hx[open]>summary{background:var(--accent-soft);color:var(--accent-text)}
 @supports not selector(:has(*)){.panel{display:block}.tabbar{display:none}.ptitle{display:block;font-size:26px;margin:36px 0 14px}}
 
 /* ---- contents: shortcut row on narrow screens, side rail on wide ones ---- */
-.toc{position:sticky;top:0;z-index:10;margin:0 0 24px;padding:8px 0;background:var(--ground-solid);box-shadow:inset 0 -1px 0 var(--line2)}
+.toc{position:sticky;top:0;z-index:10;margin:0 0 24px;padding:8px 0;background:var(--ground);background-attachment:fixed;box-shadow:inset 0 -1px 0 var(--line2)}
+@supports (-webkit-touch-callout:none){.tabbar,.toc{background:color-mix(in srgb,var(--ground-solid) 78%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}}
 .tabs .toc{top:52px}
 .toch{display:none}
 .toc ul{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;list-style:none;margin:0;padding:0 2px}

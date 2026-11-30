@@ -18,6 +18,11 @@ Faster editing. Almost everything is in the editor; the one format change is tha
 - **Word count** beside the size gauge.
 - **New starting points:** Quick note, Summary report, Research review and Playbook (tabbed), alongside the existing six.
 - "Start a new version on the next save" is gone: every save is a new version.
+- **Paste as blocks** also splits sections marked by a bold line on its own (`**Evidence**`), which many assistants use instead of headings, and Word headings written as styled paragraphs.
+- **Embedded mode for the Green Helix Dashboard:** when a sandboxed parent frame sends the Dashboard's messages, the editor hides its own file controls, follows the Dashboard's theme, draws the preview inside the frame, reports its height, and hands saves to the Dashboard. The message protocol is the one the Dashboard already uses, so the Dashboard can load the stock editor instead of a modified copy. Tested in `tests/test_embed.py`.
+
+### Fixed
+- On narrow screens the sticky tab bar and contents shortcuts showed a solid band that did not match the page gradient behind them. They now show the same fixed gradient (on iPhone and iPad, a blurred tint).
 
 ### Format, helix.py and guides
 - Text blocks keep `<h3>`, `<h4>`, `<blockquote>` and `<code>` (`<h1>`, `<h2>` become `<h3>`; `<h5>`, `<h6>` become `<h4>`). `helix.py` sanitises and exports them to Markdown exactly like the editor.

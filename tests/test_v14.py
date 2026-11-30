@@ -80,6 +80,12 @@ with sync_playwright() as p:
     bl = blocks()
     check("Google Docs HTML: its wrapper is ignored, style bold is kept, the list survives", state()["doc"]["title"] == "Plan" and bl and "**Goal:** grow the list" in bl[0]["md"] and "- One\n- Two" in bl[0]["md"], bl[:1])
 
+    page.click("#btn-new"); page.click('[data-tpl="blank"]')
+    page.evaluate(PASTE, ["boldheads", {"text/plain": "# Plan\n\nIntro line.\n\n**Evidence**\n\nSearch beats social.\n\n**Next steps:**\n\n- Count decisions\n\nA **bold word** inside a sentence."}, None]); page.wait_for_timeout(200)
+    check("bold lines on their own mark sections when there are no real headings", [x.get("title") for x in blocks()] == ["", "Evidence", "Next steps"] and "**bold word**" in blocks()[2]["md"], [(x.get("title"), x.get("md")) for x in blocks()])
+    page.evaluate(PASTE, ["wordheads", {"text/html": "<p class=MsoTitle>Doc</p><p class=MsoHeading2>Part one</p><p>Body one</p><p class=MsoHeading2>Part two</p><p>Body two</p>"}, None]); page.wait_for_timeout(200)
+    check("Word headings written as styled paragraphs still split into sections", [x.get("title") for x in blocks()][-2:] == ["Part one", "Part two"], [x.get("title") for x in blocks()])
+
     # ---------------------------------------------------------------- rich paste into a text block
     page.click("#btn-new"); page.click('[data-tpl="blank"]'); add_block(page, "text")
     page.evaluate(PASTE, ["rich", {"text/html": WORD_HTML, "text/plain": "x"}, ".block.text .rich"]); page.wait_for_timeout(200)
