@@ -2,6 +2,40 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [semantic versioning](https://semver.org/).
 
+## [1.5.0] - 2026-12-18
+
+Presentations. A Helix file can now be a slide deck as well as a document: the same single file, still with no scripts, read as a long document or presented one 16:9 slide per screen. The data block says `"spec": "1.5"`; files without slides look exactly as before.
+
+### Slides and the present view
+- **Slide block:** starts a slide. It holds the layout, a small label above the title, the title, a subtitle, a footer line and speaker notes. The blocks after it, up to the next Slide block, are the slide's content, so every existing block works on a slide.
+- **Seven layouts:** Content, Title, Section divider, Image beside text, Large image, Two columns and Big statement.
+- **Present view:** one 16:9 slide per screen that scales with the window. Arrow keys, Space, Page Down, Home, End, the scroll wheel and swiping move one slide. Each slide has Previous and Next, a slide menu listing every slide, the slide number, a Read view link, the theme switch, a Notes button for the speaker notes and a full-screen hint (F11, or Control-Command-F on a Mac). Pictures enlarge on click as before. Text can be selected while presenting.
+- **Read view:** the same file as a long document, with a Slides contents list and a Present button on each slide that starts presenting from it. A Present button in the tool row starts at slide 1.
+- **Opens as a presentation** when `options.view` is `present`; otherwise as a document. Readers can switch either way.
+- **Printing:** printed while presenting, a deck gives one 16:9 page per slide in the current theme, so Print, then Save as PDF, gives a PDF of the deck. A document printed from Read view prints as before.
+- **Phones:** slides become stacked cards.
+- **Tabs:** slides are numbered across tabs, and presenting shows every tab's slides in order. Content before a tab's first slide appears only in Read view.
+
+### Blocks
+- **Bar colours:** each bar in a bar comparison may have a tone (good, caution, bad or neutral). Without one it uses the accent as before.
+- **Logo rows:** an Images block can be shown as a row of small logos with their names beside them.
+
+### Editor
+- **Slide** in the block picker (new Presentation category), with its layout, label, subtitle, footer line and speaker notes. Slide cards are numbered (Slide 1, Slide 2 and so on).
+- **Make slides from the sections** (Options) turns a document into slides: a title slide from the document title, a slide for each titled section, headings as slide labels, short lines as subtitles and footer lines, and collapsibles as speaker notes. One Ctrl+Z undoes it.
+- **When the file opens, show:** the document or the presentation (Options).
+- **Presentation** starting point: a ready-made deck to fill in.
+- A colour menu on each bar, and a "Show as a row of small logos" box on Images blocks.
+
+### Format, helix.py and guides
+- New block type `slide`; `options.view`; `tone` on bar items; `style: "logos"` on images blocks. All are written only when used, so older files keep their exact form and hash.
+- The slide stylesheet (`SLIDE_CSS` in `helix.py`, written readably in `src/slides.css`) is added to a file only when it has slides.
+- `helix.py` renders, reads, exports and checks slides exactly like the editor; the Markdown export gives each slide a heading, its subtitle, footer line and speaker notes.
+- Guide: new *Presentations* part in section 5 (how to write a good deck, the layouts, an example), and the slide markup in section 12. New example `examples/presentation/` and test suite `tests/test_v15.py`.
+
+### For apps that write Helix files
+Write `"spec": "1.5"`. To accept 1.5 files, allow the `slide` block type, `view` in options, `tone` on bar items, `style` on images blocks, and in the page: the slide markup (guide section 12), `data-view` on `<html>`, `<kbd>` and theme `<label>`s inside slide controls, and the stylesheet `DOC_CSS + SLIDE_CSS` (then the optional tab rule and font) when a file has slides.
+
 ## [1.4.0] - 2026-11-30
 
 Faster editing. Almost everything is in the editor; the one format change is that text blocks keep headings, quotes and inline code, so pasted formatting survives. The data block says `"spec": "1.4"`.

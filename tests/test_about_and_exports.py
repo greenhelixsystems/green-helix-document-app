@@ -66,7 +66,7 @@ with sync_playwright() as p:
     check("the Add row is one line: four common blocks and More blocks (since 1.3)", len(tops) == 1 and len(labels) == 5, (tops, len(labels)))
     page.click("#btn-more")
     kinds = page.locator("#pick-list [data-pick]").evaluate_all("els=>els.map(e=>e.dataset.pick)")
-    check("the More blocks picker lists every block type once, in five categories", len(kinds) == 18 and len(set(kinds)) == 18 and page.locator("#pick-list h3").count() == 5, kinds)
+    check("the More blocks picker lists every block type once, in six categories", len(kinds) == 19 and len(set(kinds)) == 19 and page.locator("#pick-list h3").count() == 6, kinds)
     page.fill("#pick-q", "timeline")
     check("searching the picker narrows the list", page.locator("#pick-list [data-pick]").evaluate_all("els=>els.map(e=>e.dataset.pick)") == ["steps"])
     page.keyboard.press("Escape")
@@ -91,7 +91,7 @@ with sync_playwright() as p:
     check("data block ends before the first embedded file", js_end < first_b64, (js_end, first_b64))
     check("only 1 script element in the whole file", html.count("<script") == 1 and html.count("</script>") == 1)
     check("everything an AI needs sits in the first 40 KB", js_end < 40000, js_end)
-    check("format helix version 1, spec 1.4, generator " + short_ver, src["format"] == "helix" and src["version"] == 1 and src["spec"] == "1.4" and ('Document Editor %s"' % short_ver) in html)
+    check("format helix version 1, spec 1.5, generator " + short_ver, src["format"] == "helix" and src["version"] == 1 and src["spec"] == "1.5" and ('Document Editor %s"' % short_ver) in html)
     check("data lists every attachment with a fingerprint", all(v.get("sha256") for v in src["assets"].values()) and len(src["assets"]) == 2)
     check("data block has no file bytes in it", "base64," not in html[:js_end] and "data:image" not in html[:js_end] and "data:application" not in html[:js_end])
 

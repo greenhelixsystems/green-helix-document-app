@@ -54,6 +54,8 @@ def block_text(b, assets):
     t = b["type"]
     if t == "heading":
         return b["text"]
+    if t == "slide":
+        return "\n".join(x for x in (b["label"], b["title"], b["subtitle"], b["foot"], b["notes"]) if trim(x))
     if t == "text":
         return re.sub(r"<[^>]+>", " ", b["html"]).replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", '"')
     if t in ("markdown",):

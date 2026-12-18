@@ -71,7 +71,7 @@ def _render_block(b, doc, assets):
             cap = trim(it["caption"])
             figs.append('<figure><details class="zoom"><summary title="Enlarge or shrink this image"><img id="asset-' + it["asset"] + '" alt="' + esc(cap or a["name"])
                         + '" src="data:' + a["type"] + ";base64," + a["b64"] + '"></summary></details>' + ("<figcaption>" + esc(cap) + "</figcaption>" if cap else "") + "</figure>")
-        return _section(b, '<div class="gallery' + (" one" if len(b["items"]) == 1 else "") + '">' + "".join(figs) + "</div>") if figs else ""
+        return _section(b, '<div class="gallery' + (" one" if len(b["items"]) == 1 else "") + (" logos" if b.get("style") == "logos" else "") + '">' + "".join(figs) + "</div>") if figs else ""
     if t == "table":
         rows = b["rows"]
         cols = len(rows[0])
@@ -143,7 +143,7 @@ def _render_block(b, doc, assets):
         for it in its:
             v = _bar_num(it["value"])
             n = int(math.floor(v / mx * 1000 + 0.5)) if mx > 0 and v > 0 else 0
-            d += ('<div class="br"><span class="bl">' + esc(trim(it["label"])) + '</span><span class="bt"><i style="width:' + str(n // 10) + ("." + str(n % 10) if n % 10 else "") + '%"></i></span><b class="bv">'
+            d += ('<div class="br' + (" k-" + it["tone"] if _has(CHIP, it.get("tone")) else "") + '"><span class="bl">' + esc(trim(it["label"])) + '</span><span class="bt"><i style="width:' + str(n // 10) + ("." + str(n % 10) if n % 10 else "") + '%"></i></span><b class="bv">'
                   + esc(trim(it["value"])) + "</b>" + ('<span class="bn">' + esc(trim(it["note"])) + "</span>" if trim(it["note"]) else "") + "</div>")
         return _section(b, '<div class="bars">' + d + "</div>" if d else "") if (d or trim(b["title"])) else ""
     if t == "compare":
@@ -293,20 +293,18 @@ def _source_groups(b):
     return [(g, by[g]) for g in groups]
 
 
-def _render_tab(t, doc, assets):
-    parts = []
-    toc = []
-    seen = False
-    for b in t["blocks"]:
-        out = _render_block(b, doc, assets)
-        if not out:
-            continue
-        if b["type"] == "heading":
-            seen = True
-            toc.append((b["id"], trim(b["text"]), False))
-        elif trim(b.get("title", "")):
-            toc.append((b["id"], trim(b["title"]), seen))
-        parts.append((out, bool(b.get("half")) and b["type"] != "heading"))
+def _slide_list(doc):
+    """1.5: the Slide blocks in order, numbered across the whole document, or None when there are none."""
+    lst, num = [], {}
+    for t in doc["tabs"]:
+        for b in t["blocks"]:
+            if b["type"] == "slide":
+                lst.append(b)
+                num[b["id"]] = len(lst)
+    return {"list": lst, "num": num} if lst else None
+
+
+def _flow_parts(parts):
     body = ""
     i = 0
     while i < len(parts):
@@ -316,10 +314,92 @@ def _render_tab(t, doc, assets):
         else:
             body += parts[i][0] + "\n"
             i += 1
+    return body
+
+
+def _slide_jump(slx, k):
+    out = ""
+    last = None
+    for j, s in enumerate(slx["list"]):
+        n = j + 1
+        lab = trim(s["label"])
+        if s["layout"] == "section":
+            last = trim(s["title"])
+        elif lab and lab != last and s["layout"] != "title":
+            out += '<li class="sg">' + esc(lab) + "</li>"
+            last = lab
+        out += '<li><a href="#slide-' + str(n) + '"' + (' aria-current="true"' if n == k else "") + "><b>" + ("0" if n < 10 else "") + str(n) + "</b>" + esc(trim(s["title"]) or "Slide " + str(n)) + "</a></li>"
+    return "<ol>" + out + "</ol>"
+
+
+def _slide_html(slx, s, k, parts):
+    N = len(slx["list"])
+    tt = trim(s["title"])
+    nm = tt or "Slide " + str(k)
+    head = ('<header class="sh" id="r-' + str(k) + '">' + ('<p class="slabel">' + esc(trim(s["label"])) + "</p>" if trim(s["label"]) else "") + ("<h2>" + esc(tt) + "</h2>" if tt else "")
+            + ('<p class="slead">' + esc(trim(s["subtitle"])) + "</p>" if trim(s["subtitle"]) else "") + '<a class="hxbtn hxpres sread" href="#slide-' + str(k) + '">Present</a></header>')
+    body = _flow_parts(parts)
+    ctrl = ('<nav class="sc" aria-label="Slide controls">'
+            + ('<a class="hxbtn" href="#slide-' + str(k - 1) + '">\u2190 Previous</a>' if k > 1 else '<span class="hxbtn off">\u2190 Previous</span>')
+            + '<details class="sj" name="hxs"><summary class="hxbtn"><span>' + ("0" if k < 10 else "") + str(k) + " \u00b7 " + esc(nm) + '</span></summary><div class="sjp">' + _slide_jump(slx, k) + "</div></details>"
+            + '<span class="scount">' + str(k) + " / " + str(N) + "</span>"
+            + ('<a class="hxbtn snext" href="#slide-' + str(k + 1) + '">Next \u2192</a>' if k < N else '<span class="hxbtn snext off">Next \u2192</span>')
+            + '<a class="hxbtn" href="#r-' + str(k) + '" title="Show this slide in the document">Read view</a>'
+            + '<span class="sth" role="group" aria-label="Colour theme">' + "".join('<label for="hx-th-' + t + '">' + THEMES[t] + "</label>" for t in THEMES) + "</span>"
+            + '<span class="shint">Full screen: <kbd>F11</kbd> \u00b7 Mac <kbd>\u2303\u2318F</kbd></span></nav>')
+    ps = _paras(s["notes"])
+    notes = ('<details class="snotes" name="hxs"><summary><span class="sn-r">Speaker notes</span><span class="sn-p">Notes</span></summary><div class="snp"><p class="sn-h">Speaker notes</p>'
+             + "".join("<p>" + esc(trim(p)) + "</p>" for p in ps) + "</div></details>") if ps else ""
+    return ('<div class="sl l-' + (s["layout"] if _has(LAYOUTS, s["layout"]) else "content") + '" id="slide-' + str(k) + '"><div class="sf">' + head + ('<div class="sb">' + body + "</div>" if body else "")
+            + ('<p class="sfoot">' + esc(trim(s["foot"])) + "</p>" if trim(s["foot"]) else "") + '</div><div class="sbar">' + ctrl + notes + "</div></div>\n")
+
+
+def _render_tab(t, doc, assets, slx=None):
+    pre = []
+    groups = []
+    g = None
+    toc = []
+    seen = False
+    for b in t["blocks"]:
+        if b["type"] == "slide":
+            g = (b, slx["num"][b["id"]], [])
+            groups.append(g)
+            continue
+        out = _render_block(b, doc, assets)
+        if not out:
+            continue
+        part = (out, bool(b.get("half")) and b["type"] != "heading")
+        if g:
+            g[2].append(part)
+            continue
+        if b["type"] == "heading":
+            seen = True
+            toc.append(("#s-" + b["id"], trim(b["text"]), False))
+        elif trim(b.get("title", "")):
+            toc.append(("#s-" + b["id"], trim(b["title"]), seen))
+        pre.append(part)
+    body = _flow_parts(pre)
+    if slx:
+        last = None
+        grp = False
+        for s, n, _p in groups:
+            lab = trim(s["label"])
+            tt = trim(s["title"]) or "Slide " + str(n)
+            if s["layout"] == "section":
+                toc.append(("#r-" + str(n), tt, False))
+                last = trim(s["title"])
+                grp = True
+                continue
+            if lab and lab != last and s["layout"] != "title":
+                toc.append(("#r-" + str(n), lab, False))
+                grp = True
+            last = lab
+            toc.append(("#r-" + str(n), tt, grp and s["layout"] != "title"))
+        body = ('<div class="pre">\n' + body + "</div>\n" if body else "") + "".join(_slide_html(slx, s, n, p) for s, n, p in groups)
     if not ((doc["options"]["toc"] or doc["options"].get("nav") is True) and len(toc) > 1):
         return body
-    return ('<div class="lay">\n<nav class="toc" aria-label="Contents"><p class="toch">Contents</p><ul>'
-            + "".join("<li" + (' class="sub"' if sub else "") + '><a href="#s-' + id_ + '">' + esc(tx) + "</a></li>" for id_, tx, sub in toc) + '</ul></nav>\n<div class="col">\n' + body + "</div>\n</div>\n")
+    return ('<div class="lay">\n<nav class="toc" aria-label="Contents"><p class="toch">' + ("Slides" if slx else "Contents") + "</p><ul>"
+            + "".join("<li" + (' class="sub"' if sub else "") + '><a href="' + href + '">' + esc(tx) + "</a></li>" for href, tx, sub in toc) + '</ul></nav>\n<div class="col">\n' + body + "</div>\n</div>\n")
 
 
 def about_html(has_files):
@@ -396,11 +476,12 @@ def render(doc, assets, today=None):
     source = _js_json(data_block(doc, assets))
     title = trim(doc["title"]) or "Untitled document"
     tabcss = ""
+    slx = _slide_list(doc)
     if len(doc["tabs"]) < 2:
-        body = _render_tab(doc["tabs"][0], doc, assets)
+        body = _render_tab(doc["tabs"][0], doc, assets, slx)
     else:
         body = ('<div class="tabs">\n<nav class="tabbar" aria-label="Tabs">' + "".join('<a href="#t-' + t["id"] + '">' + esc(_tab_name(t, i)) + "</a>" for i, t in enumerate(doc["tabs"])) + "</nav>\n"
-                + "".join('<div class="panel" id="t-' + t["id"] + '">\n<h2 class="ptitle">' + esc(_tab_name(t, i)) + "</h2>\n" + _render_tab(t, doc, assets) + "</div>\n" for i, t in enumerate(doc["tabs"]))
+                + "".join('<div class="panel" id="t-' + t["id"] + '">\n<h2 class="ptitle">' + esc(_tab_name(t, i)) + "</h2>\n" + _render_tab(t, doc, assets, slx) + "</div>\n" for i, t in enumerate(doc["tabs"]))
                 + "</div>\n")
         tabcss = (".tabs:not(:has(.panel:target,.panel :target)) .tabbar a:first-child,"
                   + ",".join(".tabs:has(#t-" + t["id"] + ":target,#t-" + t["id"] + ' :target) .tabbar a[href="#t-' + t["id"] + '"]' for t in doc["tabs"])
@@ -430,15 +511,15 @@ def render(doc, assets, today=None):
           + "<h1" + (' class="lg"' if op.get("titleSize") == "large" else "") + ">" + esc(title) + "</h1>\n"
           + ('<p class="sub">' + esc(trim(doc["subtitle"])) + "</p>\n" if trim(doc["subtitle"]) else "")
           + ('<ul class="facts">' + "".join("<li>" + esc(trim(x)) + "</li>" for x in facts) + "</ul>\n" if facts else "") + "</div>\n</header>\n")
-    bar = ('<div class="hxbar">\n' + hx_panels(doc, assets) + '<span class="sp"></span>\n<div class="thsw" role="radiogroup" aria-label="Colour theme">'
+    bar = ('<div class="hxbar">\n' + hx_panels(doc, assets) + ('<a class="hxbtn hxpres" href="#slide-1">Present</a>\n' if slx else "") + '<span class="sp"></span>\n<div class="thsw" role="radiogroup" aria-label="Colour theme">'
            + "".join('<input type="radio" class="vh" name="hx-theme" id="hx-th-' + k + '"' + (" checked" if k == th else "") + '><label for="hx-th-' + k + '">' + THEMES[k] + "</label>" for k in THEMES) + "</div>\n"
            + ("" if op.get("edit") is False else '<a class="hxbtn hxedit" href="' + EDIT_URL + '" target="_blank" rel="noopener noreferrer" title="Open the Green Helix Document Editor, then drop this file into it">Edit</a>\n')
            + "</div>\n")
     n_files = len(assets) - (1 if doc["options"]["logo"] in assets else 0)
-    return ('<!DOCTYPE html>\n<html lang="en" data-theme="' + th + '">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+    return ('<!DOCTYPE html>\n<html lang="en" data-theme="' + th + '"' + (' data-view="present"' if slx and op.get("view") == "present" else "") + '>\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
             + '<meta http-equiv="Content-Security-Policy" content="' + DOC_CSP + '">\n<meta name="generator" content="' + GENERATOR + '">\n'
             + "<title>" + esc(title) + "</title>\n" + ('<link rel="icon" href="data:' + lg["type"] + ";base64," + lg["b64"] + '">\n' if lg and lg["bytes"] <= ICON_MAX else "")
-            + '<script type="application/json" id="doc-source">' + source + "</script>\n<style>" + DOC_CSS + tabcss + ("" if op.get("font") == "system" else DOC_FONT) + "</style>\n</head>\n<body>\n"
+            + '<script type="application/json" id="doc-source">' + source + "</script>\n<style>" + DOC_CSS + (SLIDE_CSS if slx else "") + tabcss + ("" if op.get("font") == "system" else DOC_FONT) + "</style>\n</head>\n<body>\n"
             + ("" if op.get("progress") is False else '<div class="hxprog" aria-hidden="true"></div>\n') + "<main>\n"
             + h1 + bar + body + foot + (about_html(n_files > 0) if doc["options"]["about"] else "") + "</main>\n</body>\n</html>\n")
 
@@ -448,7 +529,7 @@ def render(doc, assets, today=None):
 # (and the older layouts) and returns a clean document plus its attachments.
 # ---------------------------------------------------------------------------
 _BLOCK_TYPES = ("heading", "text", "markdown", "images", "table", "collapsible", "checklist", "callout", "files", "stats", "cards", "sources",
-                "steps", "flow", "bars", "compare", "copy", "quote")
+                "steps", "flow", "bars", "compare", "copy", "quote", "slide")
 
 
 def _s(x):
@@ -630,6 +711,8 @@ def load_data(data, find, ids=None):
         nd["options"]["progress"] = False
     if op.get("edit") is False:
         nd["options"]["edit"] = False
+    if op.get("view") == "present":
+        nd["options"]["view"] = "present"
     assets = {}
     state = {"missing": 0, "bad": [], "seen": set()}
 
@@ -682,6 +765,13 @@ def load_data(data, find, ids=None):
             b = {"id": keep(s.get("id")), "type": t}
             if t == "heading":
                 b["text"] = _s(s.get("text"))
+            elif t == "slide":
+                b["layout"] = s.get("layout") if _has(LAYOUTS, s.get("layout")) else "content"
+                b["label"] = _s(s.get("label"))
+                b["title"] = _s(s.get("title"))
+                b["subtitle"] = _s(s.get("subtitle"))
+                b["foot"] = _s(s.get("foot"))
+                b["notes"] = _s(s.get("notes")).replace("\r\n", "\n").replace("\r", "\n")
             else:
                 b["title"] = _s(s.get("title"))
                 b["half"] = _b(s.get("half"))
@@ -699,6 +789,8 @@ def load_data(data, find, ids=None):
                         if id_:
                             items.append({"asset": id_, "caption": _s(it.get("caption"))})
                     b["items"] = items
+                    if s.get("style") == "logos":
+                        b["style"] = "logos"
                 if t == "files":
                     b["items"] = []
                     b["desc"] = _b(s.get("desc"))
@@ -757,7 +849,7 @@ def load_data(data, find, ids=None):
                         b["end"] = _b(s.get("end"))
                         b["items"] = [{"title": _s(i.get("title")), "body": _s(i.get("body"))} for i in its] or [{"title": "", "body": ""}]
                     if t == "bars":
-                        b["items"] = [{"label": _s(i.get("label")), "value": _s(i.get("value")), "note": _s(i.get("note"))} for i in its] or [{"label": "", "value": "", "note": ""}]
+                        b["items"] = [dict({"label": _s(i.get("label")), "value": _s(i.get("value")), "note": _s(i.get("note"))}, **({"tone": i["tone"]} if _has(CHIP, i.get("tone")) else {})) for i in its] or [{"label": "", "value": "", "note": ""}]
                     if t == "compare":
                         b["items"] = ([{"title": _s(i.get("title")), "body": lf(i.get("body")), "tone": i.get("tone") if _has(CHIP, i.get("tone")) else "neutral"} for i in its]
                                       or [{"title": "", "body": "", "tone": "neutral"}])

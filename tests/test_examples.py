@@ -42,6 +42,15 @@ check("the committed research report matches make.py's output", read(os.path.joi
 rh = read(os.path.join(RR, RV))
 check("the research report passes check and uses the 1.2 and 1.3 features", hx.check_document(rh)[0] == [] and all(x in rh for x in ('class="eyebrow"', 'class="facts"', 'class="toc"', 'class="bars"', 'class="cmp"', 'class="steps"', 'class="thsw"', 'class="stats"', 'class="cards"', 'class="chip t-good"', "c-danger", "c-success", 'class="sources"')))
 
+# the 1.5 presentation example
+PR = str(ROOT / "examples" / "presentation"); PV = "Spring-Season-Plan_v1.helix.html"
+pcopy = os.path.join(T, "examples", "presentation"); shutil.rmtree(pcopy, ignore_errors=True); shutil.copytree(PR, pcopy)
+r = subprocess.run([sys.executable, os.path.join(pcopy, "make.py")], capture_output=True, text=True)
+check("presentation make.py runs", r.returncode == 0, r.stdout + r.stderr)
+check("the committed presentation matches make.py's output", read(os.path.join(pcopy, PV)) == read(os.path.join(PR, PV)))
+ph = read(os.path.join(PR, PV))
+check("the presentation passes check and opens as slides", hx.check_document(ph)[0] == [] and 'data-view="present"' in ph and ph.count('class="sl ') == 10)
+
 # the no-helix.py snippet in HELIX-WORKFLOW.md prints the AI Notes and only the focus block
 wf = read(str(ROOT / "guide" / "HELIX-WORKFLOW.md"))
 snippet = re.search(r"```python\n(.*?)```", wf, re.S).group(1).replace("Name_v1.2.helix.html", os.path.join(EX, V1).replace("\\", "/"))

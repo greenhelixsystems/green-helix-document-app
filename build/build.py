@@ -30,11 +30,28 @@ def minify_css(css):
 
 
 DOC_CSS_MIN = minify_css(rd(P("src", "doc.css")))
+# 1.5: the slide layer, added only to files that have Slide blocks. P in src/slides.css is the present-view condition.
+PRES = ":root:is(:has(.sl:target),[data-view=present]:not(:has(:target)))"
+
+
+def slide_css():
+    css = re.sub(r"/\*.*?\*/", "", rd(P("src", "slides.css")), flags=re.S)
+    css = re.sub(r"(^|[,{}\s])P(?=[ {])", lambda m: m.group(1) + PRES, css)
+    # A printed presentation keeps its theme colours; a printed document is always light (see doc.css).
+    doc = rd(P("src", "doc.css"))
+    prints = []
+    for th in ("green", "dark", "light"):
+        m = re.search(r"^[^\n]*#hx-th-%s:checked\)\{([^\n]*)\}$" % th, doc, re.M)
+        prints.append("html:root:has(#hx-th-%s:checked)%s{%s}" % (th, PRES[len(":root"):], m.group(1)))
+    return minify_css(css + "\n@media print{" + "".join(prints) + "}")
+
+
+SLIDE_CSS_MIN = slide_css()
 FONT_B64 = base64.b64encode(open(P("src", "assets", "figtree-latin-var.woff2"), "rb").read()).decode()
 DOC_FONT = ('@font-face{font-family:Figtree;src:url(data:font/woff2;base64,%s) format("woff2");font-weight:300 900;font-style:normal;font-display:swap}' % FONT_B64)
 src = rd(P("src", "editor.src.html")).replace("__VERSION__", SHORT)
-assert src.count("__DOC_CSS__") == 1 and src.count("__DOC_FONT__") == 1
-src = src.replace("__DOC_CSS__", json.dumps(DOC_CSS_MIN)).replace("__DOC_FONT__", json.dumps(DOC_FONT))
+assert src.count("__DOC_CSS__") == 1 and src.count("__DOC_FONT__") == 1 and src.count("__SLIDE_CSS__") == 1
+src = src.replace("__DOC_CSS__", json.dumps(DOC_CSS_MIN)).replace("__DOC_FONT__", json.dumps(DOC_FONT)).replace("__SLIDE_CSS__", json.dumps(SLIDE_CSS_MIN))
 m = re.search(r"<script>(.*)</script>", src, re.S)
 digest = base64.b64encode(hashlib.sha256(m.group(1).encode("utf-8")).digest()).decode()
 logo = "data:image/png;base64," + base64.b64encode(open(P("src", "assets", "logo.png"), "rb").read()).decode()
@@ -122,7 +139,7 @@ def between(a, b):
 
 js = ";\n".join([between("var ACCENTS=", "var DUP_ICON="), between("var LABEL=", "var STATUS="), between("var STATUS=", "var DOC_CSS="), between("var DOC_CSS=", "var DOC_FONT="), between("var DOC_FONT=", "var DOC_CSP="),
                  between("var DOC_CSP=", "\n\nvar mdTarget"), between("var ABOUT_AI=[", "function aboutHtml")]).replace(";;", ";")
-js += "\nprocess.stdout.write(JSON.stringify({ACCENTS:ACCENTS,STATUS:STATUS,TONES:TONES,CHIP:CHIP,ICON_MAX:ICON_MAX,THEMES:THEMES,EDIT_URL:EDIT_URL,LABEL:LABEL,SPEC:SPEC,WORK:WORK,KINDS:KINDS,DOC_CSS:DOC_CSS,DOC_FONT:DOC_FONT,DOC_CSP:DOC_CSP,ABOUT_AI:ABOUT_AI,ABOUT_JSON:ABOUT_JSON}));"
+js += "\nprocess.stdout.write(JSON.stringify({ACCENTS:ACCENTS,STATUS:STATUS,TONES:TONES,CHIP:CHIP,ICON_MAX:ICON_MAX,THEMES:THEMES,EDIT_URL:EDIT_URL,LABEL:LABEL,LAYOUTS:LAYOUTS,SPEC:SPEC,WORK:WORK,KINDS:KINDS,DOC_CSS:DOC_CSS,DOC_FONT:DOC_FONT,SLIDE_CSS:SLIDE_CSS,DOC_CSP:DOC_CSP,ABOUT_AI:ABOUT_AI,ABOUT_JSON:ABOUT_JSON}));"
 with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as fh:
     fh.write(js)
 r = subprocess.run(["node", fh.name], capture_output=True, text=True)
@@ -163,14 +180,17 @@ EDIT_URL = %s
 ICON_MAX = %s
 SPEC = %s
 LABEL = %s
+LAYOUTS = %s
 WORK = %s
 KINDS = %s
 ABOUT_AI = %s
 ABOUT_JSON = %s
 DOC_CSS = %s
 DOC_FONT = %s
+SLIDE_CSS = %s
+PRESENT = %s
 
-''' % (ver, C["SPEC"], ver, lit(gen), lit(C["DOC_CSP"]), lit(C["ACCENTS"]), lit(C["STATUS"]), lit(C["TONES"]), lit(C["CHIP"]), lit(C["THEMES"]), lit(C["EDIT_URL"]), lit(C["ICON_MAX"]), lit(C["SPEC"]), lit(C["LABEL"]), lit(C["WORK"]), lit(C["KINDS"]), lit(C["ABOUT_AI"]), lit(C["ABOUT_JSON"]), lit(C["DOC_CSS"]), lit(C["DOC_FONT"]))
+''' % (ver, C["SPEC"], ver, lit(gen), lit(C["DOC_CSP"]), lit(C["ACCENTS"]), lit(C["STATUS"]), lit(C["TONES"]), lit(C["CHIP"]), lit(C["THEMES"]), lit(C["EDIT_URL"]), lit(C["ICON_MAX"]), lit(C["SPEC"]), lit(C["LABEL"]), lit(C["LAYOUTS"]), lit(C["WORK"]), lit(C["KINDS"]), lit(C["ABOUT_AI"]), lit(C["ABOUT_JSON"]), lit(C["DOC_CSS"]), lit(C["DOC_FONT"]), lit(C["SLIDE_CSS"]), lit(PRES))
 parts = [rd(P("src", "tool", "%s_part.py" % n)) for n in ("md", "html", "core", "ai", "cli")]
 tool = (tool_head + "\n\n".join(parts)).replace("\n\n\n\n", "\n\n\n")
 assert all(ord(c) < 128 for c in tool)

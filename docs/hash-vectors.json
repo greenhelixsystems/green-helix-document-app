@@ -516,6 +516,94 @@
    },
    "canonical": "{\"assets\":{},\"options\":{\"about\":true,\"accent\":\"green\",\"edit\":false,\"fingerprints\":false,\"font\":\"system\",\"footer\":{\"author\":\"\",\"date\":\"\",\"on\":false,\"version\":\"\"},\"logo\":\"\",\"progress\":false,\"status\":\"\",\"theme\":\"light\",\"toc\":true},\"subtitle\":\"\",\"tabs\":[{\"blocks\":[{\"half\":false,\"id\":\"a2b3c4d5e6f7h\",\"items\":[{\"body\":\"**Access** first.\",\"title\":\"Diagnose\",\"when\":\"Round one\"}],\"title\":\"Journey\",\"type\":\"steps\"},{\"end\":true,\"half\":false,\"id\":\"a3b4c5d6e7f8i\",\"items\":[{\"body\":\"Public\",\"title\":\"Signals\"},{\"body\":\"\",\"title\":\"Founder\"}],\"title\":\"Engine\",\"type\":\"flow\"},{\"half\":false,\"id\":\"a4b5c6d7e8f9j\",\"items\":[{\"label\":\"Search\",\"note\":\"\",\"value\":\"42.66 s\"},{\"label\":\"Social\",\"note\":\"255 sessions\",\"value\":\"2.77 s\"}],\"title\":\"Engagement\",\"type\":\"bars\"},{\"half\":true,\"id\":\"a5b6c7d8e9f0k\",\"items\":[{\"body\":\"- Use tokens\",\"title\":\"Do\",\"tone\":\"good\"},{\"body\":\"- Add borders\",\"title\":\"Don’t\",\"tone\":\"bad\"}],\"title\":\"Rules\",\"type\":\"compare\"},{\"half\":true,\"id\":\"a6b7c8d9e0f1l\",\"text\":\"Ever wondered why?\\n\\n#Planning\",\"title\":\"Hook\",\"type\":\"copy\"},{\"cite\":\"Guide\",\"half\":false,\"id\":\"a7b8c9d0e1f2m\",\"text\":\"Chat is for working.\",\"title\":\"\",\"type\":\"quote\"},{\"grid\":true,\"half\":false,\"id\":\"a8b9c0d1e2f3n\",\"items\":[{\"body\":\"\",\"mark\":\"V-04\",\"tags\":[{\"text\":\"Recommend\",\"tone\":\"good\"}],\"title\":\"Cockpit\",\"tone\":\"good\"},{\"body\":\"Blocked.\",\"tags\":[],\"title\":\"Iframes\"}],\"numbered\":false,\"title\":\"Options\",\"type\":\"cards\"}],\"id\":\"a1b2c3d4e5f6g\",\"title\":\"\"}],\"title\":\"Review\"}",
    "sha256": "943fca04cf7f84651f14887ff66dd75e6d796a8786af77805d1b6ea009a88740"
+  },
+  {
+   "name": "1.5 slides",
+   "note": "A deck that opens as a presentation: slide blocks with every field, a bar with a tone and a logo row. view, a bar's tone and an images block's style appear only when used.",
+   "content": {
+    "title": "Deck",
+    "subtitle": "",
+    "assets": {
+     "a9z8y7x6w5v4u": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "options": {
+     "toc": true,
+     "accent": "green",
+     "footer": {
+      "on": false,
+      "author": "",
+      "version": "",
+      "date": ""
+     },
+     "logo": "",
+     "status": "",
+     "fingerprints": false,
+     "about": true,
+     "view": "present"
+    },
+    "tabs": [
+     {
+      "id": "a1b2c3d4e5f6g",
+      "title": "",
+      "blocks": [
+       {
+        "id": "a2b3c4d5e6f7h",
+        "type": "slide",
+        "layout": "title",
+        "label": "Planning night",
+        "title": "Spring plan",
+        "subtitle": "What we try next",
+        "foot": "",
+        "notes": "Welcome.\n\nOne hour."
+       },
+       {
+        "id": "a3b4c5d6e7f8i",
+        "type": "slide",
+        "layout": "content",
+        "label": "Last season",
+        "title": "In numbers",
+        "subtitle": "",
+        "foot": "Sign-in sheet",
+        "notes": ""
+       },
+       {
+        "id": "a4b5c6d7e8f9j",
+        "type": "bars",
+        "title": "",
+        "half": false,
+        "items": [
+         {
+          "label": "May",
+          "value": "720 h",
+          "note": "",
+          "tone": "good"
+         },
+         {
+          "label": "July",
+          "value": "410 h",
+          "note": ""
+         }
+        ]
+       },
+       {
+        "id": "a5b6c7d8e9f0k",
+        "type": "images",
+        "title": "",
+        "half": false,
+        "items": [
+         {
+          "asset": "a9z8y7x6w5v4u",
+          "caption": "Partner"
+         }
+        ],
+        "style": "logos"
+       }
+      ]
+     }
+    ]
+   },
+   "canonical": "{\"assets\":{\"a9z8y7x6w5v4u\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"},\"options\":{\"about\":true,\"accent\":\"green\",\"fingerprints\":false,\"footer\":{\"author\":\"\",\"date\":\"\",\"on\":false,\"version\":\"\"},\"logo\":\"\",\"status\":\"\",\"toc\":true,\"view\":\"present\"},\"subtitle\":\"\",\"tabs\":[{\"blocks\":[{\"foot\":\"\",\"id\":\"a2b3c4d5e6f7h\",\"label\":\"Planning night\",\"layout\":\"title\",\"notes\":\"Welcome.\\n\\nOne hour.\",\"subtitle\":\"What we try next\",\"title\":\"Spring plan\",\"type\":\"slide\"},{\"foot\":\"Sign-in sheet\",\"id\":\"a3b4c5d6e7f8i\",\"label\":\"Last season\",\"layout\":\"content\",\"notes\":\"\",\"subtitle\":\"\",\"title\":\"In numbers\",\"type\":\"slide\"},{\"half\":false,\"id\":\"a4b5c6d7e8f9j\",\"items\":[{\"label\":\"May\",\"note\":\"\",\"tone\":\"good\",\"value\":\"720 h\"},{\"label\":\"July\",\"note\":\"\",\"value\":\"410 h\"}],\"title\":\"\",\"type\":\"bars\"},{\"half\":false,\"id\":\"a5b6c7d8e9f0k\",\"items\":[{\"asset\":\"a9z8y7x6w5v4u\",\"caption\":\"Partner\"}],\"style\":\"logos\",\"title\":\"\",\"type\":\"images\"}],\"id\":\"a1b2c3d4e5f6g\",\"title\":\"\"}],\"title\":\"Deck\"}",
+   "sha256": "066c1816160ce615e38ea88eb47b612a5b97143577b9d44e08c48f8111d909c1"
   }
  ]
 }

@@ -180,7 +180,7 @@ button,button.icon,button.mini,.ins button{min-height:40px;min-width:40px}
 .ins .plus{width:40px;height:40px;font-size:18px;opacity:.65}
 #options input[type=checkbox],.check input[type=checkbox],label.opt input[type=checkbox]{width:22px;height:22px}
 .swatch{padding:8px 13px 8px 9px}
-#opt-status,#opt-tsize,table.grid input{min-height:40px}
+#opt-status,#opt-tsize,#opt-view,table.grid input{min-height:40px}
 }
 /* 1.3: design-standard face, the theme switch and the block picker */
 .rich h3{font-size:18px;margin:14px 0 6px}.rich h4{font-size:16px;margin:12px 0 4px}.rich blockquote{margin:0 0 10px;padding-left:14px;border-left:3px solid var(--accent);color:var(--muted)}
@@ -191,6 +191,8 @@ button.primary{font-weight:800}
 input[type=text],input[type=search],textarea,select{border-radius:10px}
 .block{border-color:transparent;border-radius:16px;box-shadow:var(--shadow)}
 .block.heading{box-shadow:none;border-color:var(--line)}
+.block.slide{box-shadow:inset 4px 0 0 var(--accent),var(--shadow);margin-top:22px}
+.slideedit{display:grid;gap:8px}.slideedit .row{display:flex;gap:8px;align-items:center}.slideedit .row input{flex:1;min-width:0}.slideedit textarea{min-height:70px}
 .seg{display:inline-flex;padding:3px;border-radius:999px;background:var(--ctrl)}
 .seg button{border:0;background:transparent;padding:4px 11px;font-size:13px;color:var(--muted)}
 .seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.15)}
@@ -257,6 +259,7 @@ html.embed :is(.scroll,#blocks,.erow,.block,.rich){min-width:0;max-width:100%}ht
 <button type="button" data-tpl="blank">Blank</button>
 <button type="button" data-tpl="note">Quick note</button>
 <button type="button" data-tpl="report">Summary report</button>
+<button type="button" data-tpl="slides">Presentation</button>
 <button type="button" data-tpl="research">Research review</button>
 <button type="button" data-tpl="playbook">Playbook</button>
 <button type="button" data-tpl="project">Project tracker</button>
@@ -267,6 +270,9 @@ html.embed :is(.scroll,#blocks,.erow,.block,.rich){min-width:0;max-width:100%}ht
 </div>
 <div id="options" hidden>
 <label class="opt"><input type="checkbox" id="opt-toc"> Contents: a side list on wide screens and a row of shortcuts on narrow ones</label>
+<div class="optrow"><label class="opt">When the file opens, show
+<select id="opt-view" aria-label="When the file opens, show"><option value="">The document</option><option value="present">The presentation (needs Slide blocks)</option></select></label>
+<button type="button" id="btn-slides" title="Turn the document's sections into slides. Ctrl+Z undoes it.">Make slides from the sections</button></div>
 <label class="opt"><input type="checkbox" id="opt-prog"> Reading progress bar along the top of the page</label>
 <label class="opt"><input type="checkbox" id="opt-edit"> Edit button in the file, which opens this editor so the file can be dropped in</label>
 <label class="opt"><input type="checkbox" id="opt-light"> Lightweight file: use the reader's own font instead of embedding Figtree (about 27 KB smaller)</label>
@@ -354,18 +360,20 @@ var ACCENTS={green:['Green','#4B8747','#fff','#8fcf8a','#10240f','#3d7039'],gold
   crimson:['Crimson','#B01E33','#fff','#f08a98','#3a0a12','#B01E33'],plum:['Plum','#6b3fa0','#fff','#c3a6ee','#24143a','#6b3fa0'],
   slate:['Slate','#44505c','#fff','#b4c0cc','#161c22','#44505c']};
 var DUP_ICON='<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5.5" y="5.5" width="8.5" height="8.5" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>';
-var LABEL={heading:'Heading',text:'Text',markdown:'Markdown',images:'Images',table:'Table',collapsible:'Collapsible',checklist:'Checklist',callout:'Callout',files:'Files',stats:'Stat tiles',cards:'Cards',sources:'Sources',steps:'Steps',flow:'Process flow',bars:'Bar comparison',compare:'Compare columns',copy:'Copy-ready text',quote:'Quote'};
+var LABEL={heading:'Heading',text:'Text',markdown:'Markdown',images:'Images',table:'Table',collapsible:'Collapsible',checklist:'Checklist',callout:'Callout',files:'Files',stats:'Stat tiles',cards:'Cards',sources:'Sources',steps:'Steps',flow:'Process flow',bars:'Bar comparison',compare:'Compare columns',copy:'Copy-ready text',quote:'Quote',slide:'Slide'};
+var LAYOUTS={content:'Content',title:'Title',section:'Section divider',media:'Image beside text',image:'Large image',split:'Two columns',statement:'Big statement'};
 var STATUS={draft:'Draft',review:'For review',final:'Final'};
 var TONES={note:'Note',important:'Important',warning:'Warning',danger:'Danger',success:'Success'};
 var CHIP={neutral:'Neutral',good:'Good',caution:'Caution',bad:'Bad'};
 var THEMES={green:'Green',dark:'Dark',light:'White'};
 var EDIT_URL='https://greenhelixsystems.github.io/green-helix-document-app/#edit';
-var SPEC='1.4';
+var SPEC='1.5';
 var ICON_MAX=102400;
 var WORK={assigned:'Assigned',started:'Started',submitted:'Submitted',validated:'Checks reported',reviewed:'Review reported',approved:'Approval reported',blocked:'Blocked',changes:'Changes requested'};
 var KINDS={human:'person',ai:'AI',tool:'tool'};
 var DOC_CSS=__DOC_CSS__;
 var DOC_FONT=__DOC_FONT__;
+var SLIDE_CSS=__SLIDE_CSS__;
 var DOC_CSP="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'";
 
 var mdTarget=null, lastBad=[], doc, assets, meta, sess, dirty=false, fileHandle=null, fileName='', dragId=null, pickTarget=null, noticeTimer=0;
@@ -784,7 +792,7 @@ function aiOut(d){var a=d.ai||{},k=knownIds(d),o=prune({notes:str(a.notes),focus
 function optOut(o){
   var r={toc:o.toc,accent:o.accent,footer:o.footer,logo:o.logo,status:o.status,fingerprints:o.fingerprints,about:o.about},f=strList(o.facts);
   if(str(o.eyebrow).trim())r.eyebrow=o.eyebrow;if(f.length)r.facts=f;if(o.titleSize==='large')r.titleSize='large';if(o.nav===true)r.nav=true;
-  if(has(THEMES,o.theme)&&o.theme!=='green')r.theme=o.theme;if(o.font==='system')r.font='system';if(o.progress===false)r.progress=false;if(o.edit===false)r.edit=false;
+  if(has(THEMES,o.theme)&&o.theme!=='green')r.theme=o.theme;if(o.font==='system')r.font='system';if(o.progress===false)r.progress=false;if(o.edit===false)r.edit=false;if(o.view==='present')r.view='present';
   return r;
 }
 function chipHtml(x){var m=/^\[\[([^\]|]+?)(?:\|(neutral|good|caution|bad))?\]\]$/.exec(x.trim());return m&&m[1].trim()?'<span class="chip t-'+(m[2]||'neutral')+'">'+esc(m[1].trim())+'</span>':esc(x);}
@@ -911,7 +919,7 @@ function applyTheme(){
 }
 function syncChrome(){
   $('doc-title').value=doc.title;$('doc-sub').value=doc.subtitle;$('opt-toc').checked=!!doc.options.toc||doc.options.nav===true;
-  $('opt-prog').checked=doc.options.progress!==false;$('opt-edit').checked=doc.options.edit!==false;$('opt-light').checked=doc.options.font==='system';applyTheme();
+  $('opt-view').value=doc.options.view==='present'?'present':'';$('opt-prog').checked=doc.options.progress!==false;$('opt-edit').checked=doc.options.edit!==false;$('opt-light').checked=doc.options.font==='system';applyTheme();
   $('opt-eyebrow').value=str(doc.options.eyebrow);$('opt-facts').value=strList(doc.options.facts).join('\n');$('opt-tsize').value=doc.options.titleSize==='large'?'large':'';$('opt-fp').checked=!!doc.options.fingerprints;$('opt-about').checked=!!doc.options.about;
   var f=doc.options.footer;$('opt-footer').checked=f.on;$('details-fields').hidden=!f.on;
   $('ft-author').value=f.author;$('ft-version').value=f.version;$('ft-date').value=f.date;
@@ -956,6 +964,7 @@ function meter(){
 function newBlock(type){
   var b={id:uid(),type:type};
   if(type==='heading')b.text='';
+  else if(type==='slide'){b.layout='content';b.label='';b.title='';b.subtitle='';b.foot='';b.notes='';}
   else{b.title='';b.half=false;
     if(type==='text')b.html='';
     if(type==='markdown')b.md='';
@@ -1117,12 +1126,13 @@ function inserter(i){
   return h('div',{class:'ins'},h('button',{type:'button',class:'plus','aria-label':'Insert a block here',title:'Insert a block here',onclick:function(e){openPicker(i,e.currentTarget);}},'+'));
 }
 var CATS=[['Text',['text','markdown','quote','copy','callout']],['Media',['images','files']],['Data',['table','stats','bars','checklist']],
-  ['Layout',['heading','cards','steps','flow','compare','collapsible']],['Reference',['sources']]];
+  ['Layout',['heading','cards','steps','flow','compare','collapsible']],['Presentation',['slide']],['Reference',['sources']]];
 var DESC={text:'Writing with headings, bold, lists and links',markdown:'Write or paste Markdown',quote:'A highlighted quotation and its source',copy:'Text readers select in one click to copy',
   callout:'A coloured note, warning or tip',images:'Pictures that enlarge on click',files:'Attach any files for download',table:'Rows and columns; paste cells from Excel',
   stats:'Big numbers shown as tiles',bars:'Compare values as horizontal bars',checklist:'Items marked done or not done',heading:'A large heading that groups the sections after it',
   cards:'Options, findings or recommendations',steps:'A timeline or sequence of steps',flow:'Boxes joined by arrows',compare:'Side-by-side columns, such as Do and Don\u2019t',
-  collapsible:'Questions and answers that open on click',sources:'References with links and dates'};
+  collapsible:'Questions and answers that open on click',sources:'References with links and dates',
+  slide:'Starts a new slide, with its layout and speaker notes'};
 var pickAt=null,pickFrom=null,pickReplace=null;
 function openPicker(at,from,replaceId){
   pickAt=at;pickFrom=from||null;pickReplace=replaceId||null;$('pick-q').value='';fillPicker();$('picker').hidden=false;$('pick-q').focus();
@@ -1177,9 +1187,10 @@ function blockEl(b,i){
     ondragend:function(){dragId=null;clearMarks();card.classList.remove('dragging');}},'⋮⋮');
   var title=b.type==='heading'
     ?h('input',{type:'text',value:b.text,placeholder:'Heading text','aria-label':'Heading text',oninput:function(e){b.text=e.target.value;touch();}})
+    :b.type==='slide'?h('input',{type:'text',value:b.title,placeholder:'Slide title','aria-label':'Slide title',oninput:function(e){b.title=e.target.value;touch();}})
     :h('input',{type:'text',value:b.title,placeholder:'Section title (optional)','aria-label':LABEL[b.type]+' section title',oninput:function(e){b.title=e.target.value;touch();}});
   var dup=h('button',{type:'button',class:'icon dup','aria-label':'Duplicate block',title:'Duplicate',onclick:function(){duplicate(i);}});dup.innerHTML=DUP_ICON;
-  var half=b.type==='heading'?null:h('button',{type:'button',class:'mini halfbtn','aria-pressed':b.half?'true':'false',
+  var half=(b.type==='heading'||b.type==='slide')?null:h('button',{type:'button',class:'mini halfbtn','aria-pressed':b.half?'true':'false',
     title:'Half width: sits beside a neighbouring half-width block',onclick:function(){b.half=!b.half;touch();render();
       var x=document.querySelector('[data-id="'+b.id+'"] .halfbtn');if(x)x.focus();}},'Half');
   var mv=null;
@@ -1190,7 +1201,7 @@ function blockEl(b,i){
     mv.append(h('option',{value:''},'Move to…'));
     doc.tabs.forEach(function(t,k){if(k!==cur)mv.append(h('option',{value:String(k)},tabName(t,k)));});
   }
-  card.append(h('div',{class:'bhead'},grip,h('span',{class:'tag',text:LABEL[b.type]}),title,half,mv,
+  card.append(h('div',{class:'bhead'},grip,h('span',{class:'tag',text:b.type==='slide'?'Slide '+slideNo(b.id):LABEL[b.type]}),title,half,mv,
     h('button',{type:'button',class:'icon mv-up','aria-label':'Move block up',title:'Move up',disabled:i===0,onclick:function(){move(i,-1);}},'↑'),
     h('button',{type:'button',class:'icon mv-down','aria-label':'Move block down',title:'Move down',disabled:i===B().length-1,onclick:function(){move(i,1);}},'↓'),
     dup,
@@ -1199,6 +1210,7 @@ function blockEl(b,i){
   if(body)card.append(body);
   return card;
 }
+function slideNo(id){var n=0,k=0;doc.tabs.forEach(function(t){t.blocks.forEach(function(b){if(b.type==='slide'){n++;if(b.id===id)k=n;}});});return k;}
 function toneSel(it,label,none){
   var sel=h('select',{'aria-label':label,title:label,onchange:function(e){if(e.target.value)it.tone=e.target.value;else if(none)delete it.tone;touch();}});
   if(none)sel.append(h('option',{value:''},none));
@@ -1213,7 +1225,7 @@ function listEditor(b,cfg){
     if(cfg.numbered)top.append(h('span',{class:'cnum',text:String(k+1)}));
     cfg.fields.forEach(function(f){
       var el;
-      if(f.tone)el=toneSel(it,n+' colour');
+      if(f.tone)el=toneSel(it,n+' colour',f.none);
       else if(f.area)el=h('textarea',{class:f.md?'mdarea':'',value:it[f.k],placeholder:f.ph,'aria-label':n+' '+f.label,oninput:function(e){it[f.k]=e.target.value;touch();}});
       else el=h('input',{type:'text',value:it[f.k],placeholder:f.ph,'aria-label':n+' '+f.label,style:'flex:'+(f.w||1),oninput:function(e){it[f.k]=e.target.value;touch();}});
       (f.area?box:top).append(el);
@@ -1239,7 +1251,18 @@ var BODY={
       hint:'Boxes are joined by arrows, top to bottom.',fields:[{k:'title',ph:'Box title',label:'title',w:1},{k:'body',ph:'Short description (optional)',label:'description',w:2}]});},
   bars:function(b){return listEditor(b,{noun:'Bar',add:'Add bar',blank:function(){return {label:'',value:'',note:''};},
     hint:'Bar lengths follow the first number in each value, so 42.66 s and 2.77 s compare correctly.',
-    fields:[{k:'label',ph:'Label',label:'label',w:2},{k:'value',ph:'Value, for example 42.66 s',label:'value',w:1},{k:'note',ph:'Note (optional)',label:'note',w:2}]});},
+    fields:[{k:'label',ph:'Label',label:'label',w:2},{k:'value',ph:'Value, for example 42.66 s',label:'value',w:1},{k:'note',ph:'Note (optional)',label:'note',w:2},{tone:true,none:'Accent colour'}]});},
+  slide:function(b){
+    var lay=h('select',{'aria-label':'Slide layout',onchange:function(e){b.layout=e.target.value;touch();}});
+    Object.keys(LAYOUTS).forEach(function(k){var o=h('option',{value:k},LAYOUTS[k]);lay.append(o);if(b.layout===k)o.selected=true;});
+    function fld(k,ph,lab){return h('input',{type:'text',value:b[k],placeholder:ph,'aria-label':lab,oninput:function(e){b[k]=e.target.value;touch();}});}
+    return h('div',{class:'slideedit'},
+      h('div',{class:'row'},h('label',{class:'small'},'Layout ',lay),fld('label','Small label above the title (optional)','Slide label')),
+      fld('subtitle','Subtitle: one line under the title (optional)','Slide subtitle'),
+      fld('foot','Footer line at the bottom of the slide (optional)','Slide footer line'),
+      h('textarea',{value:b.notes,placeholder:'Speaker notes (optional). Shown from the Notes button while presenting.','aria-label':'Speaker notes',oninput:function(e){b.notes=e.target.value;touch();}}),
+      h('p',{class:'hint',style:'margin:6px 0 0',text:'The blocks below this one, up to the next Slide block, are the slide\u2019s content.'}));
+  },
   compare:function(b){return listEditor(b,{noun:'Column',add:'Add column',blank:function(){return {title:'',body:'',tone:'neutral'};},
     hint:'Side-by-side columns, such as Do and Don\u2019t, Pros and Cons, or Before and After.',
     fields:[{k:'title',ph:'Column heading',label:'heading',w:1},{tone:true},{k:'body',ph:'Points, one per line. Markdown works, for example - Use tokens for every colour',label:'points',area:true,md:true}]});},
@@ -1372,9 +1395,11 @@ var BODY={
           h('input',{type:'text',value:it.caption,placeholder:'Caption (optional)','aria-label':'Caption for '+a.name,oninput:function(e){it.caption=e.target.value;touch();}}),
           h('button',{type:'button',class:'icon quiet','aria-label':'Remove image '+a.name,title:'Remove ('+fmt(a.bytes)+')',onclick:function(){assets.delete(it.asset);b.items.splice(k,1);touch();render();}},'✕'))));
     });
+    var lg=h('input',{type:'checkbox',onchange:function(e){if(e.target.checked)b.style='logos';else delete b.style;touch();}});lg.checked=b.style==='logos';
     return h('div',null,b.items.length?grid:null,h('div',{class:'rowbtns'},
       h('button',{type:'button',onclick:function(){pick(b,'image/*',null);}},'Add images'),
-      h('span',{class:'hint',text:'or drop images onto this block'})));
+      h('span',{class:'hint',text:'or drop images onto this block'}),
+      h('label',{class:'opt small'},lg,'Show as a row of small logos')));
   },
   files:function(b){
     var list=h('ul',{class:'flist'});
@@ -1533,7 +1558,7 @@ var OUT={
     var figs=b.items.map(function(it){var a=assets.get(it.asset);if(!a)return '';
       return '<figure><details class="zoom"><summary title="Enlarge or shrink this image"><img id="asset-'+it.asset+'" alt="'+esc(it.caption.trim()||a.name)+'" src="data:'+a.type+';base64,'+a.b64+'"></summary></details>'
         +(it.caption.trim()?'<figcaption>'+esc(it.caption.trim())+'</figcaption>':'')+'</figure>';}).join('');
-    return figs?section(b,'<div class="gallery'+(b.items.length===1?' one':'')+'">'+figs+'</div>'):'';
+    return figs?section(b,'<div class="gallery'+(b.items.length===1?' one':'')+(b.style==='logos'?' logos':'')+'">'+figs+'</div>'):'';
   },
   table:function(b){
     var cols=b.rows[0].length,num=[],c,r;
@@ -1588,7 +1613,7 @@ var OUT={
     var its=b.items.filter(function(it){return it.label.trim()||it.value.trim();}),mx=0;
     its.forEach(function(it){var v=barNum(it.value);if(v>mx)mx=v;});
     var d=its.map(function(it){var v=barNum(it.value),n=mx>0&&v>0?Math.floor(v/mx*1000+0.5):0;
-      return '<div class="br"><span class="bl">'+esc(it.label.trim())+'</span><span class="bt"><i style="width:'+Math.floor(n/10)+(n%10?'.'+(n%10):'')+'%"></i></span><b class="bv">'+esc(it.value.trim())+'</b>'
+      return '<div class="br'+(has(CHIP,it.tone)?' k-'+it.tone:'')+'"><span class="bl">'+esc(it.label.trim())+'</span><span class="bt"><i style="width:'+Math.floor(n/10)+(n%10?'.'+(n%10):'')+'%"></i></span><b class="bv">'+esc(it.value.trim())+'</b>'
         +(it.note.trim()?'<span class="bn">'+esc(it.note.trim())+'</span>':'')+'</div>';}).join('');
     return (d||b.title.trim())?section(b,d?'<div class="bars">'+d+'</div>':''):'';
   },
@@ -1625,21 +1650,67 @@ var OUT={
     return rows?section(b,'<div class="scroll"><table class="ft"><thead><tr><th scope="col">File</th><th class="num" scope="col">Size</th><th scope="col"><span aria-hidden="true"></span></th></tr></thead><tbody>'+rows+'</tbody></table></div>'):'';
   }
 };
-function renderTab(t){
-  var parts=[],toc=[],seen=false,body='',i;
-  t.blocks.forEach(function(b){
-    var out=OUT[b.type](b);if(!out)return;
-    if(b.type==='heading'){seen=true;toc.push({id:b.id,t:b.text.trim(),sub:false});}
-    else if(b.title&&b.title.trim())toc.push({id:b.id,t:b.title.trim(),sub:seen});
-    parts.push({h:out,half:!!b.half&&b.type!=='heading'});
-  });
+/* 1.5: slides. A Slide block starts a slide; the blocks after it, up to the next Slide block, are its content.
+   Slides are numbered across the whole document. SLX holds them while a document is being built. */
+var SLX=null;
+function slideList(){var l=[],m={};doc.tabs.forEach(function(t){t.blocks.forEach(function(b){if(b.type==='slide'){l.push(b);m[b.id]=l.length;}});});return l.length?{list:l,num:m}:null;}
+function flowParts(parts){
+  var body='',i;
   for(i=0;i<parts.length;i++){
     if(parts[i].half&&parts[i+1]&&parts[i+1].half){body+='<div class="row2">'+parts[i].h+parts[i+1].h+'</div>\n';i++;}
     else body+=parts[i].h+'\n';
   }
+  return body;
+}
+function slideJump(k){
+  var out='',last=null;
+  SLX.list.forEach(function(s,j){var n=j+1,lab=s.label.trim();
+    if(s.layout==='section')last=s.title.trim();
+    else if(lab&&lab!==last&&s.layout!=='title'){out+='<li class="sg">'+esc(lab)+'</li>';last=lab;}
+    out+='<li><a href="#slide-'+n+'"'+(n===k?' aria-current="true"':'')+'><b>'+(n<10?'0':'')+n+'</b>'+esc(s.title.trim()||'Slide '+n)+'</a></li>';});
+  return '<ol>'+out+'</ol>';
+}
+function slideHtml(g){
+  var s=g.b,k=g.n,N=SLX.list.length,tt=s.title.trim(),nm=tt||'Slide '+k;
+  var head='<header class="sh" id="r-'+k+'">'+(s.label.trim()?'<p class="slabel">'+esc(s.label.trim())+'</p>':'')+(tt?'<h2>'+esc(tt)+'</h2>':'')
+    +(s.subtitle.trim()?'<p class="slead">'+esc(s.subtitle.trim())+'</p>':'')+'<a class="hxbtn hxpres sread" href="#slide-'+k+'">Present</a></header>';
+  var body=flowParts(g.parts);
+  var ctrl='<nav class="sc" aria-label="Slide controls">'
+    +(k>1?'<a class="hxbtn" href="#slide-'+(k-1)+'">\u2190 Previous</a>':'<span class="hxbtn off">\u2190 Previous</span>')
+    +'<details class="sj" name="hxs"><summary class="hxbtn"><span>'+(k<10?'0':'')+k+' \u00b7 '+esc(nm)+'</span></summary><div class="sjp">'+slideJump(k)+'</div></details>'
+    +'<span class="scount">'+k+' / '+N+'</span>'
+    +(k<N?'<a class="hxbtn snext" href="#slide-'+(k+1)+'">Next \u2192</a>':'<span class="hxbtn snext off">Next \u2192</span>')
+    +'<a class="hxbtn" href="#r-'+k+'" title="Show this slide in the document">Read view</a>'
+    +'<span class="sth" role="group" aria-label="Colour theme">'+Object.keys(THEMES).map(function(t){return '<label for="hx-th-'+t+'">'+THEMES[t]+'</label>';}).join('')+'</span>'
+    +'<span class="shint">Full screen: <kbd>F11</kbd> \u00b7 Mac <kbd>\u2303\u2318F</kbd></span></nav>';
+  var notes=paras(s.notes).length?'<details class="snotes" name="hxs"><summary><span class="sn-r">Speaker notes</span><span class="sn-p">Notes</span></summary><div class="snp"><p class="sn-h">Speaker notes</p>'
+    +paras(s.notes).map(function(p){return '<p>'+esc(p.trim())+'</p>';}).join('')+'</div></details>':'';
+  return '<div class="sl l-'+(has(LAYOUTS,s.layout)?s.layout:'content')+'" id="slide-'+k+'"><div class="sf">'+head+(body?'<div class="sb">'+body+'</div>':'')
+    +(s.foot.trim()?'<p class="sfoot">'+esc(s.foot.trim())+'</p>':'')+'</div><div class="sbar">'+ctrl+notes+'</div></div>\n';
+}
+function renderTab(t){
+  var pre=[],groups=[],g=null,toc=[],seen=false,body;
+  t.blocks.forEach(function(b){
+    if(b.type==='slide'){g={b:b,n:SLX.num[b.id],parts:[]};groups.push(g);return;}
+    var out=OUT[b.type](b);if(!out)return;
+    var part={h:out,half:!!b.half&&b.type!=='heading'};
+    if(g){g.parts.push(part);return;}
+    if(b.type==='heading'){seen=true;toc.push({href:'#s-'+b.id,t:b.text.trim(),sub:false});}
+    else if(b.title&&b.title.trim())toc.push({href:'#s-'+b.id,t:b.title.trim(),sub:seen});
+    pre.push(part);
+  });
+  body=flowParts(pre);
+  if(SLX){
+    var last=null,grp=false;
+    groups.forEach(function(x){var s=x.b,lab=s.label.trim(),tt=s.title.trim()||'Slide '+x.n;
+      if(s.layout==='section'){toc.push({href:'#r-'+x.n,t:tt,sub:false});last=s.title.trim();grp=true;return;}
+      if(lab&&lab!==last&&s.layout!=='title'){toc.push({href:'#r-'+x.n,t:lab,sub:false});grp=true;}
+      last=lab;toc.push({href:'#r-'+x.n,t:tt,sub:grp&&s.layout!=='title'});});
+    body=(body?'<div class="pre">\n'+body+'</div>\n':'')+groups.map(slideHtml).join('');
+  }
   if(!((doc.options.toc||doc.options.nav===true)&&toc.length>1))return body;
-  return '<div class="lay">\n<nav class="toc" aria-label="Contents"><p class="toch">Contents</p><ul>'
-    +toc.map(function(e){return '<li'+(e.sub?' class="sub"':'')+'><a href="#s-'+e.id+'">'+esc(e.t)+'</a></li>';}).join('')+'</ul></nav>\n<div class="col">\n'+body+'</div>\n</div>\n';
+  return '<div class="lay">\n<nav class="toc" aria-label="Contents"><p class="toch">'+(SLX?'Slides':'Contents')+'</p><ul>'
+    +toc.map(function(e){return '<li'+(e.sub?' class="sub"':'')+'><a href="'+e.href+'">'+esc(e.t)+'</a></li>';}).join('')+'</ul></nav>\n<div class="col">\n'+body+'</div>\n</div>\n';
 }
 function buildDocument(){
   var am={};
@@ -1652,6 +1723,7 @@ function buildDocument(){
   if(meta.log.length)head.log=meta.log;
   var source=JSON.stringify(head).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
   var title=doc.title.trim()||'Untitled document',body,tabcss='';
+  SLX=slideList();
   if(doc.tabs.length<2)body=renderTab(doc.tabs[0]);
   else{
     body='<div class="tabs">\n<nav class="tabbar" aria-label="Tabs">'
@@ -1678,12 +1750,13 @@ function buildDocument(){
     +'<h1'+(doc.options.titleSize==='large'?' class="lg"':'')+'>'+esc(title)+'</h1>\n'
     +(doc.subtitle.trim()?'<p class="sub">'+esc(doc.subtitle.trim())+'</p>\n':'')
     +(facts.length?'<ul class="facts">'+facts.map(function(x){return '<li>'+esc(x.trim())+'</li>';}).join('')+'</ul>\n':'')+'</div>\n</header>\n';
-  var bar='<div class="hxbar">\n'+hxPanels()+'<span class="sp"></span>\n<div class="thsw" role="radiogroup" aria-label="Colour theme">'
+  var bar='<div class="hxbar">\n'+hxPanels()+(SLX?'<a class="hxbtn hxpres" href="#slide-1">Present</a>\n':'')+'<span class="sp"></span>\n<div class="thsw" role="radiogroup" aria-label="Colour theme">'
     +Object.keys(THEMES).map(function(k){return '<input type="radio" class="vh" name="hx-theme" id="hx-th-'+k+'"'+(k===th?' checked':'')+'><label for="hx-th-'+k+'">'+THEMES[k]+'</label>';}).join('')+'</div>\n'
     +(doc.options.edit===false?'':'<a class="hxbtn hxedit" href="'+EDIT_URL+'" target="_blank" rel="noopener noreferrer" title="Open the Green Helix Document Editor, then drop this file into it">Edit</a>\n')+'</div>\n';
-  return '<!DOCTYPE html>\n<html lang="en" data-theme="'+th+'">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+  var sc=SLX;SLX=null;
+  return '<!DOCTYPE html>\n<html lang="en" data-theme="'+th+'"'+(sc&&doc.options.view==='present'?' data-view="present"':'')+'>\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
     +'<meta http-equiv="Content-Security-Policy" content="'+DOC_CSP+'">\n<meta name="generator" content="Green Helix Document Editor __VERSION__">\n'
-    +'<title>'+esc(title)+'</title>\n'+(lg&&lg.bytes<=ICON_MAX?'<link rel="icon" href="data:'+lg.type+';base64,'+lg.b64+'">\n':'')+'<script type="application/json" id="doc-source">'+source+'<\/script>\n<style>'+DOC_CSS+tabcss+(doc.options.font==='system'?'':DOC_FONT)+'</style>\n</head>\n<body>\n'
+    +'<title>'+esc(title)+'</title>\n'+(lg&&lg.bytes<=ICON_MAX?'<link rel="icon" href="data:'+lg.type+';base64,'+lg.b64+'">\n':'')+'<script type="application/json" id="doc-source">'+source+'<\/script>\n<style>'+DOC_CSS+(sc?SLIDE_CSS:'')+tabcss+(doc.options.font==='system'?'':DOC_FONT)+'</style>\n</head>\n<body>\n'
     +(doc.options.progress===false?'':'<div class="hxprog" aria-hidden="true"></div>\n')+'<main>\n'
     +h1+bar+nav+body+foot+(doc.options.about?aboutHtml(assets.size-(assets.has(doc.options.logo)?1:0)>0):'')
     +'</main>\n</body>\n</html>\n';
@@ -1828,6 +1901,10 @@ function docToMd(paths){
     if(multi)L.push(hd(2,tabName(t,ti)));
     t.blocks.forEach(function(b){
       if(b.type==='heading'){if(b.text.trim()){L.push(hd(base+1,b.text.trim()));seen=true;}return;}
+      if(b.type==='slide'){seen=true;L.push(hd(base+1,b.title.trim()||'Slide '+slideNo(b.id)));
+        if(b.label.trim())L.push('*'+exPlain(b.label.trim())+'*');if(b.subtitle.trim())L.push(exPlain(b.subtitle.trim()));
+        if(b.foot.trim())L.push('*'+exPlain(b.foot.trim())+'*');
+        var sn=exParas(b.notes);if(sn.length)L.push(sn.map(function(p,i){return '> '+(i===0?'**Speaker notes:** ':'')+p;}).join('\n>\n'));return;}
       var body=exBody(b,paths),title=b.title&&b.title.trim()?hd(base+(seen?2:1),b.title.trim()):'';
       if(title)L.push(title);
       if(body)L.push(body);
@@ -1854,6 +1931,7 @@ function loadText(text){
   if(op.font==='system')nd.options.font='system';
   if(op.progress===false)nd.options.progress=false;
   if(op.edit===false)nd.options.edit=false;
+  if(op.view==='present')nd.options.view='present';
   function keep(id){
     id=str(id);
     if(/^a[a-z0-9]{6,24}$/.test(id)&&!seenId[id]){seenId[id]=1;return id;}
@@ -1879,10 +1957,12 @@ function loadText(text){
     if(!LABEL[t])return;
     var b={id:keep(s.id),type:t};
     if(t==='heading')b.text=str(s.text);
+    else if(t==='slide'){b.layout=has(LAYOUTS,s.layout)?s.layout:'content';b.label=str(s.label);b.title=str(s.title);b.subtitle=str(s.subtitle);b.foot=str(s.foot);b.notes=str(s.notes).replace(/\r\n?/g,'\n');}
     else{b.title=str(s.title);b.half=!!s.half;
       if(t==='text')b.html=sanitize(s.html!=null?s.html:(s.text?'<p>'+esc(s.text)+'</p>':''));
       if(t==='markdown')b.md=str(s.md!=null?s.md:s.text).replace(/\r\n?/g,'\n');
       if(t==='images')b.items=(s.items||(s.assets||[]).map(function(a){return {asset:a};})).map(function(it){var id=take(it&&it.asset);return id?{asset:id,caption:str(it.caption)}:null;}).filter(Boolean);
+      if(t==='images'&&s.style==='logos')b.style='logos';
       if(t==='files'){b.items=[];b.desc=!!s.desc;b.notes={};
         (s.items||s.assets||[]).forEach(function(old){var id=take(old),n=s.notes&&s.notes[str(old)];if(id){b.items.push(id);if(n)b.notes[id]=str(n);}});}
       if(t==='callout'){b.tone=has(TONES,s.tone)?s.tone:'note';b.text=str(s.text);}
@@ -1898,7 +1978,7 @@ function loadText(text){
         if(!b.items.length)b.items=[{when:'',title:'',body:''}];}
       if(t==='flow'){b.end=!!s.end;b.items=(Array.isArray(s.items)?s.items:[]).map(function(it){return {title:str(it&&it.title),body:str(it&&it.body)};});
         if(!b.items.length)b.items=[{title:'',body:''}];}
-      if(t==='bars'){b.items=(Array.isArray(s.items)?s.items:[]).map(function(it){return {label:str(it&&it.label),value:str(it&&it.value),note:str(it&&it.note)};});
+      if(t==='bars'){b.items=(Array.isArray(s.items)?s.items:[]).map(function(it){var r={label:str(it&&it.label),value:str(it&&it.value),note:str(it&&it.note)};if(it&&has(CHIP,it.tone))r.tone=it.tone;return r;});
         if(!b.items.length)b.items=[{label:'',value:'',note:''}];}
       if(t==='compare'){b.items=(Array.isArray(s.items)?s.items:[]).map(function(it){return {title:str(it&&it.title),body:str(it&&it.body).replace(/\r\n?/g,'\n'),tone:it&&has(CHIP,it.tone)?it.tone:'neutral'};});
         if(!b.items.length)b.items=[{title:'',body:'',tone:'neutral'}];}
@@ -2151,6 +2231,53 @@ function convertBlock(i){
   notice('Converted into '+plural(res.blocks.length,'block')+'. Ctrl+Z undoes it in one step.','good');
 }
 
+/* 1.5: Make slides. Turns a document's sections into Slide blocks:
+   a heading becomes the small label of the slides after it; a titled block starts a slide with that title
+   (a short titled Markdown or Text block becomes the slide's subtitle); a short untitled Markdown or Text block
+   at the end of a slide becomes its footer line; an untitled Collapsible becomes its speaker notes.
+   The first tab starts with a title slide made from the document title. One Ctrl+Z undoes it. */
+function shortText(b){
+  var t=b.type==='markdown'?str(b.md).trim():b.type==='text'?sanitize(b.html).replace(/<[^>]+>/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/\s+/g,' ').trim():null;
+  if(t==null||!t||t.length>180||/\n/.test(t))return null;
+  if(b.type==='markdown'&&/^(#|[-*+] |\d+\. |>|\||```)/.test(t))return null;
+  return b.type==='markdown'?plainMd(t).trim():t;
+}
+function makeSlides(){
+  if(slideList()){notice('This document already has slides. Add more with the Slide block.','bad');return;}
+  var made=0;
+  doc.tabs.forEach(function(t,ti){
+    var out=[],cur=null,label='',src=t.blocks;
+    function start(o){cur=newBlock('slide');cur.label=label;Object.keys(o).forEach(function(k){cur[k]=o[k];});cur.parts=[];out.push(cur);made++;return cur;}
+    if(ti===0)start({layout:'title',label:str(doc.options.eyebrow).trim(),title:doc.title.trim(),subtitle:doc.subtitle.trim()});
+    src.forEach(function(b,i){
+      var nx=src[i+1];
+      if(b.type==='heading'){if(cur&&cur.layout==='title'&&!cur.parts.length&&out.length===1)return;label=b.text.trim();cur=null;return;}
+      if(b.title&&b.title.trim()){
+        var st=(b.type==='markdown'||b.type==='text')?shortText(b):null;
+        start({title:b.title.trim()});
+        if(st!=null){cur.subtitle=st;return;}
+        var c=JSON.parse(JSON.stringify(b));c.title='';cur.parts.push(c);return;}
+      if(!cur)start({title:label});
+      if(b.type==='collapsible'){cur.notes=(cur.notes?cur.notes+'\n\n':'')+b.items.filter(function(it){return it.summary.trim()||it.body.trim();})
+        .map(function(it){return (it.summary.trim()&&!/^(details|notes?|speaker notes)$/i.test(it.summary.trim())?it.summary.trim()+'\n':'')+it.body.trim();}).join('\n\n');return;}
+      var ft=(b.type==='markdown'||b.type==='text')?shortText(b):null;
+      if(ft!=null&&cur.parts.length&&!cur.foot&&(!nx||nx.type==='heading'||nx.type==='collapsible'||(nx.title&&nx.title.trim()))){cur.foot=ft;return;}
+      cur.parts.push(b);
+    });
+    var blocks=[];
+    out.forEach(function(sl){var parts=sl.parts;delete sl.parts;
+      var img=function(x){return x.type==='images'&&x.items.length===1;};
+      if(sl.layout==='content'&&parts.length===1&&img(parts[0]))sl.layout='image';
+      else if(sl.layout==='content'&&parts.length===2&&(img(parts[0])!==img(parts[1]))){sl.layout='media';if(img(parts[0]))parts.reverse();}
+      blocks.push(sl);Array.prototype.push.apply(blocks,parts);});
+    if(out.length)t.blocks=blocks;
+  });
+  if(!made){notice('There are no sections to turn into slides yet.','bad');return;}
+  doc.options.view='present';doc.options.toc=true;
+  touch();syncChrome();render();
+  notice('Made '+plural(made,'slide')+'. The file now opens as a presentation (change this in Options). Ctrl+Z undoes it in one step.','good');
+}
+
 /* ---------- 1.4: recent files and draft autosave (kept in this browser only) ---------- */
 var IDB=null,draftTimer=0,draftOff=false;
 function idb(){
@@ -2241,7 +2368,7 @@ function offerDraft(){
 function blockWords(b){
   var n=0;
   (function walk(v,k){
-    if(typeof v==='string'){if(/^(id|type|asset|url|tone|accessed)$/.test(k))return;
+    if(typeof v==='string'){if(/^(id|type|asset|url|tone|accessed|layout|style)$/.test(k))return;
       var s=k==='html'?v.replace(/<[^>]+>/g,' ').replace(/&[a-z#0-9]+;/gi,' '):v;n+=s.split(/\s+/).filter(function(w){return /[\wÀ-￿]/.test(w);}).length;}
     else if(Array.isArray(v))v.forEach(function(x){walk(x,k);});
     else if(v&&typeof v==='object')Object.keys(v).forEach(function(x){if(x!=='notes'||b.type!=='files')walk(v[x],x);else Object.keys(v.notes||{}).forEach(function(y){walk(v.notes[y],'note');});});
@@ -2287,11 +2414,13 @@ function embedCss(){
   var tabcss=doc.tabs.length<2?'':'.tabs:not(:has(.panel[data-preview-target],.panel [data-preview-target])) .tabbar a:first-child,'
     +doc.tabs.map(function(t){return '.tabs:has(#t-'+t.id+'[data-preview-target],#t-'+t.id+' [data-preview-target]) .tabbar a[href="#t-'+t.id+'"]';}).join(',')
     +'{color:var(--strong);background:var(--card);box-shadow:inset 0 3px 0 var(--accent),inset 1px 0 0 var(--line2),inset -1px 0 0 var(--line2)}';
-  return DOC_CSS.replace(/:root,:root:has\(#hx-th-green:checked\)\{/,':host{').replace(/:root\[data-theme=(dark|light)\],:root:has\(#hx-th-\w+:checked\)\{/g,':host([data-theme=$1]){')
+  var css=DOC_CSS+(slideList()?SLIDE_CSS.split(PRES).join(':host(.hx-no-present)'):'');
+  return css.replace(/:root,:root:has\(#hx-th-green:checked\)\{/,':host{').replace(/:root\[data-theme=(dark|light)\],:root:has\(#hx-th-\w+:checked\)\{/g,':host([data-theme=$1]){')
     .replace(/html:root/g,':host').replace(/:root/g,':host').replace(/(^|[}{,])html\{/g,'$1:host{').replace(/(^|[}{,])body\{/g,'$1:host{').replace(/:target/g,'[data-preview-target]')
     +tabcss+':host{display:flow-root;background-attachment:scroll}main{padding:24px 16px 40px}.tabbar,.toc{position:static;background:none}.hxprog,.thsw,.hxedit{display:none!important}'
     +'.zoom[open] summary img{position:static;width:100%;height:auto;max-height:none;background:none;padding:0}';
 }
+var PRES=':root:is(:has(.sl:target),[data-view=present]:not(:has(:target)))';
 var EMBED_TAGS={},EMBED_ATTRS={};
 ('main header footer nav div dl dt dd small details summary section figure figcaption h1 h2 h3 h4 h5 h6 p span ul ol li blockquote pre code strong b em i br hr table thead tbody tr th td a img').split(' ').forEach(function(t){EMBED_TAGS[t]=1;});
 ('class id aria-hidden aria-label scope href download src alt role target rel title data-lang name tabindex style').split(' ').forEach(function(t){EMBED_ATTRS[t]=1;});
@@ -2373,6 +2502,18 @@ var TEMPLATES={
     {type:'heading',text:'Recommendations'},
     {type:'cards',title:'Recommended next steps',numbered:true,items:[{title:'First step',body:'Why, and what it needs.',tags:[{text:'High impact',tone:'good'}]},{title:'Second step',body:'Why, and what it needs.',tags:[]}]},
     {type:'sources',title:'Sources',items:[{title:'',url:'',accessed:'',group:'',note:''}]}]},
+  slides:{label:'Presentation',title:'Presentation title',subtitle:'One line on what this presentation is for',options:{toc:true,accent:'green',view:'present',eyebrow:'Presentation \u00b7 date'},blocks:[
+    {type:'slide',layout:'title',label:'Presentation \u00b7 date',title:'Presentation title',subtitle:'One line on what this presentation is for',foot:'',notes:'What to say while this slide is up.'},
+    {type:'cards',title:'',numbered:true,items:[{title:'First point',body:'One line about it.',tags:[]},{title:'Second point',body:'One line about it.',tags:[]}]},
+    {type:'slide',layout:'section',label:'Part 1',title:'Section name',subtitle:'What this part covers',foot:'',notes:''},
+    {type:'slide',layout:'content',label:'Section name',title:'The key numbers',subtitle:'One line that says what the numbers mean',foot:'Source of the figures',notes:''},
+    {type:'stats',title:'',items:[{value:'42%',label:'First figure',note:''},{value:'$1.2M',label:'Second figure',note:''},{value:'3',label:'Third figure',note:''}]},
+    {type:'bars',title:'',items:[{label:'Option A',value:'100',note:'',tone:'good'},{label:'Option B',value:'60',note:'',tone:'caution'}]},
+    {type:'slide',layout:'split',label:'Section name',title:'Two sides',subtitle:'',foot:'',notes:''},
+    {type:'compare',title:'',items:[{title:'For',body:'- First point\n- Second point',tone:'good'},{title:'Against',body:'- First point\n- Second point',tone:'bad'}]},
+    {type:'slide',layout:'statement',label:'',title:'One sentence the audience should remember.',subtitle:'',foot:'',notes:''},
+    {type:'slide',layout:'content',label:'Next steps',title:'What happens next',subtitle:'',foot:'',notes:''},
+    {type:'steps',title:'',items:[{when:'This week',title:'First step',body:''},{when:'Next month',title:'Second step',body:''}]}]},
   research:{label:'Research review',title:'Research review: topic',subtitle:'The question, the options and the verdict',options:{toc:true,accent:'green',status:'review',eyebrow:'Research \u00b7 date',facts:['What was checked','What was not checked']},blocks:[
     {type:'callout',title:'Short answer',tone:'note',text:'The recommendation in one or two sentences.'},
     {type:'heading',text:'Options'},
@@ -2443,11 +2584,12 @@ function startFrom(k){
   var t=TEMPLATES[k];if(!t||!okToDiscard())return;
   blank();
   var c=JSON.parse(JSON.stringify(t));
-  var eb=c.options.eyebrow,fa=c.options.facts;
+  var eb=c.options.eyebrow,fa=c.options.facts,vw=c.options.view;
   c.options={toc:!!c.options.toc,accent:c.options.accent,footer:noFooter(),logo:'',status:c.options.status||'',fingerprints:!!c.options.fingerprints,about:true};
-  if(eb)c.options.eyebrow=eb;if(fa)c.options.facts=fa;
+  if(eb)c.options.eyebrow=eb;if(fa)c.options.facts=fa;if(vw==='present')c.options.view='present';
   function mk(list){return list.map(function(b){var n={id:uid(),type:b.type},k;
     if(b.type==='heading'){n.text=b.text;return n;}
+    if(b.type==='slide'){n.layout=b.layout||'content';n.label=b.label||'';n.title=b.title||'';n.subtitle=b.subtitle||'';n.foot=b.foot||'';n.notes=b.notes||'';return n;}
     n.title=b.title||'';n.half=!!b.half;
     if(b.type==='files'){n.items=b.items||[];n.desc=!!b.desc;n.notes=b.notes||{};return n;}
     for(k in b)if(!(k in n))n[k]=b[k];return n;});}
@@ -2508,6 +2650,8 @@ $('btn-preview').addEventListener('click',function(){setPreview(!previewing);});
 $('btn-options').addEventListener('click',function(e){var o=$('options');o.hidden=!o.hidden;e.currentTarget.setAttribute('aria-expanded',o.hidden?'false':'true');});
 $('opt-toc').addEventListener('change',function(e){doc.options.toc=e.target.checked;if(!e.target.checked)delete doc.options.nav;touch();if(previewing)setPreview(true);});
 [['opt-prog','progress'],['opt-edit','edit']].forEach(function(p){$(p[0]).addEventListener('change',function(e){if(e.target.checked)delete doc.options[p[1]];else doc.options[p[1]]=false;touch();if(previewing)setPreview(true);});});
+$('opt-view').addEventListener('change',function(e){if(e.target.value==='present')doc.options.view='present';else delete doc.options.view;touch();if(previewing)setPreview(true);});
+$('btn-slides').addEventListener('click',makeSlides);
 $('opt-light').addEventListener('change',function(e){if(e.target.checked)doc.options.font='system';else delete doc.options.font;touch();if(previewing)setPreview(true);});
 Object.keys(THEMES).forEach(function(k){$('theme-seg').append(h('button',{type:'button','data-theme':k,'aria-pressed':'false',onclick:function(){
   if(k==='green')delete doc.options.theme;else doc.options.theme=k;touch();applyTheme();if(previewing)setPreview(true);}},THEMES[k]));});

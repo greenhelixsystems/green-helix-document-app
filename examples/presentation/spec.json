@@ -1,0 +1,285 @@
+{
+ "title": "Spring season plan",
+ "subtitle": "What we grew, what it cost, and what we try next",
+ "id": "hx-example-presentation",
+ "options": {
+  "toc": true,
+  "view": "present",
+  "eyebrow": "Riverside Community Garden · Planning night",
+  "titleSize": "large"
+ },
+ "ai": {
+  "notes": "An example presentation (Helix 1.5). Each `slide` block starts a slide; the blocks after it, up to the next slide, are its content. Keep slides short: one idea each."
+ },
+ "summary": "Created",
+ "tabs": [
+  {
+   "title": "",
+   "blocks": [
+    {
+     "type": "slide",
+     "layout": "title",
+     "label": "Riverside Community Garden · Planning night",
+     "title": "Spring season plan",
+     "subtitle": "What we grew, what it cost, and what we try next",
+     "foot": "All names and figures are invented for this example.",
+     "notes": "Welcome everyone. Tonight is one hour: a look back, then three decisions."
+    },
+    {
+     "type": "cards",
+     "title": "",
+     "numbered": true,
+     "items": [
+      {
+       "title": "Look back",
+       "body": "Plots, volunteers and harvest from last season.",
+       "tags": []
+      },
+      {
+       "title": "Decide together",
+       "body": "Watering, new plots and the open day.",
+       "tags": []
+      }
+     ]
+    },
+    {
+     "type": "slide",
+     "layout": "section",
+     "label": "Part 1",
+     "title": "Last season",
+     "subtitle": "Plots, volunteers and harvest at a glance",
+     "foot": "",
+     "notes": ""
+    },
+    {
+     "type": "slide",
+     "layout": "content",
+     "label": "Last season",
+     "title": "The season in numbers",
+     "subtitle": "A good year, with one stretch that ran short of hands",
+     "foot": "Volunteer hours from the sign-in sheet.",
+     "notes": "July and August were the hard months. Ask who can cover two evenings next summer."
+    },
+    {
+     "type": "stats",
+     "title": "",
+     "items": [
+      {
+       "value": "42",
+       "label": "plots tended",
+       "note": ""
+      },
+      {
+       "value": "1,860",
+       "label": "volunteer hours",
+       "note": ""
+      },
+      {
+       "value": "2.4 t",
+       "label": "food harvested",
+       "note": ""
+      }
+     ]
+    },
+    {
+     "type": "bars",
+     "title": "",
+     "items": [
+      {
+       "label": "May to June",
+       "value": "720 h",
+       "note": "",
+       "tone": "good"
+      },
+      {
+       "label": "July to August",
+       "value": "410 h",
+       "note": "",
+       "tone": "caution"
+      },
+      {
+       "label": "September",
+       "value": "730 h",
+       "note": "",
+       "tone": "good"
+      }
+     ]
+    },
+    {
+     "type": "slide",
+     "layout": "media",
+     "label": "Last season",
+     "title": "How a plot request works",
+     "subtitle": "Three steps from the waiting list to a planted bed",
+     "foot": "",
+     "notes": ""
+    },
+    {
+     "type": "flow",
+     "title": "",
+     "end": true,
+     "items": [
+      {
+       "title": "Sign up",
+       "body": "Name on the sheet at the shed."
+      },
+      {
+       "title": "Match",
+       "body": "Paired with a free plot."
+      },
+      {
+       "title": "Plant",
+       "body": "Keys and a tour on day one."
+      }
+     ]
+    },
+    {
+     "type": "images",
+     "title": "",
+     "items": [
+      {
+       "file": "inputs/sign-up-sheet.png",
+       "caption": "The sign-up sheet at the shed"
+      }
+     ]
+    },
+    {
+     "type": "slide",
+     "layout": "image",
+     "label": "Last season",
+     "title": "The plot map",
+     "subtitle": "Six rows of beds, the shed and the tap line along the bottom",
+     "foot": "",
+     "notes": "Point out the three empty plots in the middle row. Click the map to enlarge it."
+    },
+    {
+     "type": "images",
+     "title": "",
+     "items": [
+      {
+       "file": "inputs/plot-map.png",
+       "caption": "Plot map, spring layout"
+      }
+     ]
+    },
+    {
+     "type": "slide",
+     "layout": "section",
+     "label": "Part 2",
+     "title": "Decisions for spring",
+     "subtitle": "Watering, new plots and the open day",
+     "foot": "",
+     "notes": ""
+    },
+    {
+     "type": "slide",
+     "layout": "content",
+     "label": "Decisions for spring",
+     "title": "Watering: rota or drip line?",
+     "subtitle": "Two ways to keep beds alive in the dry months",
+     "foot": "",
+     "notes": ""
+    },
+    {
+     "type": "compare",
+     "title": "",
+     "items": [
+      {
+       "title": "Watering rota",
+       "body": "- No cost\n- Needs eight regular volunteers\n- Fails when people travel",
+       "tone": "caution"
+      },
+      {
+       "title": "Drip line",
+       "body": "- About $600 once\n- Ten minutes a week to check\n- Works through holidays",
+       "tone": "good"
+      }
+     ]
+    },
+    {
+     "type": "callout",
+     "title": "Proposal",
+     "tone": "important",
+     "text": "Fund the drip line from the plant sale, and keep a small rota for checks."
+    },
+    {
+     "type": "slide",
+     "layout": "content",
+     "label": "Decisions for spring",
+     "title": "Thanks to our partners",
+     "subtitle": "Seeds, tools and the open-day tent were donated",
+     "foot": "",
+     "notes": ""
+    },
+    {
+     "type": "images",
+     "title": "",
+     "style": "logos",
+     "items": [
+      {
+       "file": "inputs/partner-1.png",
+       "caption": "Leaf & Co"
+      },
+      {
+       "file": "inputs/partner-2.png",
+       "caption": "Sunrise Bakery"
+      },
+      {
+       "file": "inputs/partner-3.png",
+       "caption": "Blue Pail Tools"
+      },
+      {
+       "file": "inputs/partner-4.png",
+       "caption": "Hilltop School"
+      }
+     ]
+    },
+    {
+     "type": "quote",
+     "title": "",
+     "text": "The garden is the one place on the street where everyone stops to talk.",
+     "cite": "A neighbour, at the autumn open day"
+    },
+    {
+     "type": "slide",
+     "layout": "statement",
+     "label": "",
+     "title": "Every tended plot feeds about four households.",
+     "subtitle": "",
+     "foot": "Based on last season's harvest log.",
+     "notes": ""
+    },
+    {
+     "type": "slide",
+     "layout": "content",
+     "label": "Next",
+     "title": "What happens next",
+     "subtitle": "",
+     "foot": "",
+     "notes": ""
+    },
+    {
+     "type": "steps",
+     "title": "",
+     "items": [
+      {
+       "when": "This week",
+       "title": "Order the drip line",
+       "body": "Treasurer confirms the plant-sale funds."
+      },
+      {
+       "when": "March",
+       "title": "Assign the three free plots",
+       "body": "From the waiting list, in order."
+      },
+      {
+       "when": "April",
+       "title": "Open day",
+       "body": "Tent, seed swap and plot tours."
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

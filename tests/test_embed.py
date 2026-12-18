@@ -55,7 +55,7 @@ with sync_playwright() as p:
     page.evaluate("send('save')"); page.wait_for_timeout(300)
     s = got("save")
     saved = s[-1]["html"] if s else ""
-    check("save sends the whole 1.4 file to the Dashboard", saved and data_of(saved)["title"] == "Embedded (edited)" and data_of(saved)["spec"] == "1.4" and hx.check_document(saved)[0] == [], hx.check_document(saved) if saved else "")
+    check("save sends the whole 1.5 file to the Dashboard", saved and data_of(saved)["title"] == "Embedded (edited)" and data_of(saved)["spec"] == "1.5" and hx.check_document(saved)[0] == [], hx.check_document(saved) if saved else "")
     nh = data_of(saved)["rev"]["hash"]
     page.evaluate("h=>send('saved',{revision:{n:2,label:'1.1',hash:h,parent:'%s'},log:[{rev:2,label:'1.1',at:'2026-11-30T12:01:00Z',by:'Dashboard',kind:'human',summary:'Edited'}],modified:'2026-11-30T12:01:00Z'})" % data["rev"]["hash"], nh)
     page.wait_for_timeout(200)
@@ -68,6 +68,14 @@ with sync_playwright() as p:
     check("theme changes follow the Dashboard", fr.evaluate("document.documentElement.dataset.theme") == "dark")
     page.evaluate("window.got=[]; document.getElementById('f').contentWindow.postMessage({bridge:'green-helix-dashboard',channel:'other',type:'save'},'*')"); page.wait_for_timeout(200)
     check("messages on another channel are ignored", page.evaluate("window.got.length") == 0)
+    deck = open(str(ROOT / "examples" / "presentation" / "Spring-Season-Plan_v1.helix.html"), encoding="utf-8").read(); dd = data_of(deck); dm = {}
+    for aid in dd["assets"]:
+        dm[aid] = re.search(r'id="asset-%s"[^>]*?(?:src|href)="data:[^;]+;base64,([^"]+)"' % aid, deck).group(1)
+    page.evaluate("b=>send('load',{bundle:b,preview:true})", {"document": dd, "media": dm}); page.wait_for_timeout(600)
+    sv = fr.evaluate("(()=>{const r=document.getElementById('embedded-preview').shadowRoot,v=s=>{const e=r.querySelector(s);return !!e&&getComputedStyle(e).display!=='none'&&e.getClientRects().length>0};return {slides:r.querySelectorAll('.sl').length,controls:v('.sc'),head:v('.sh h2'),sheight:r.querySelector('.sl')?r.querySelector('#slide-2').getBoundingClientRect().height:0}})()")
+    check("preview of a deck shows the slides as a readable document, without slide controls", sv["slides"] == 10 and not sv["controls"] and sv["head"] and sv["sheight"] < 800, sv)
+    page.evaluate("b=>send('render',{bundle:b,requestId:8})", {"document": dd, "media": dm}); page.wait_for_timeout(400)
+    check("render of a deck is identical to helix.py's file", got("rendered")[-1]["html"] == deck)
     check("no errors in the frame or the page", not errs and not got("error"), errs)
     b.close()
 print("\n%d/%d checks passed" % (sum(ok), len(ok)))

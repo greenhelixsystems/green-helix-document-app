@@ -323,6 +323,7 @@ def doc_to_markdown(doc, assets, paths):
     if trim(doc["subtitle"]):
         L.append(trim(doc["subtitle"]))
     L.append("> Exported from a Helix document. Images and attached files are in the folders next to this file, and the paths below are relative to it. SHA256SUMS.txt lists the SHA-256 fingerprint of each file.")
+    slx = _slide_list(doc)
     for ti, t in enumerate(doc["tabs"]):
         seen = False
         if multi:
@@ -332,6 +333,19 @@ def doc_to_markdown(doc, assets, paths):
                 if trim(b["text"]):
                     L.append(hd(base + 1, trim(b["text"])))
                     seen = True
+                continue
+            if b["type"] == "slide":
+                seen = True
+                L.append(hd(base + 1, trim(b["title"]) or "Slide " + str(slx["num"][b["id"]])))
+                if trim(b["label"]):
+                    L.append("*" + _ex_plain(trim(b["label"])) + "*")
+                if trim(b["subtitle"]):
+                    L.append(_ex_plain(trim(b["subtitle"])))
+                if trim(b["foot"]):
+                    L.append("*" + _ex_plain(trim(b["foot"])) + "*")
+                sn = _ex_paras(b["notes"])
+                if sn:
+                    L.append("\n>\n".join("> " + ("**Speaker notes:** " if i == 0 else "") + p for i, p in enumerate(sn)))
                 continue
             body = _ex_body(b, assets, paths)
             title = hd(base + (2 if seen else 1), trim(b["title"])) if trim(b.get("title", "")) else ""
@@ -355,6 +369,10 @@ def spec_from_document(doc, assets, paths):
         if b["type"] == "heading":
             o["text"] = b["text"]
             return o
+        if b["type"] == "slide":
+            for k in ("layout", "label", "title", "subtitle", "foot", "notes"):
+                o[k] = b[k]
+            return o
         o["title"] = b["title"]
         if b["half"]:
             o["half"] = True
@@ -365,6 +383,8 @@ def spec_from_document(doc, assets, paths):
             o["md"] = b["md"]
         elif t == "images":
             o["items"] = [named({"id": i["asset"], "file": paths[i["asset"]], "caption": i["caption"]}, i["asset"]) for i in b["items"]]
+            if b.get("style"):
+                o["style"] = b["style"]
         elif t == "files":
             o["desc"] = b["desc"]
             o["items"] = [named({"id": i, "file": paths[i], "note": b["notes"].get(i, "")}, i) for i in b["items"]]

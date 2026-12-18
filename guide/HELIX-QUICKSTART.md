@@ -1,6 +1,6 @@
 # Helix quickstart for AI assistants
 
-*Paste this into an assistant's standing instructions. Helix 1.4.*
+*Paste this into an assistant's standing instructions. Helix 1.5.*
 
 When you receive a `.helix.html` file:
 
@@ -13,5 +13,7 @@ When you receive a `.helix.html` file:
 7. Hand back **one file**, the new `Name_v1.1.helix.html`, plus two lines for the person. Without code, reply with the report and your ops as JSON (`helixReturn`, `doc`, `base`, `patch`) for the person to apply.
 
 When you **create** a document, make it look finished, not like pasted Markdown: open with stats or a callout, then use bars, steps, flow, cards, compare and copy blocks for what they fit, grouped under headings. See "Make it look finished" in `HELIX-guide.md`.
+
+For a **presentation**, use `slide` blocks (one idea per slide, one to three blocks each) and set `options.view` to `present`. See "Presentations" in `HELIX-guide.md`.
 
 Details: `HELIX-WORKFLOW.md`. Full specification: `HELIX-guide.md`. Tool: `helix.py` (standard Python, no installs).

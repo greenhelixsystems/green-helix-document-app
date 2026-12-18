@@ -66,6 +66,15 @@ cases = [
           {"id": "a8b9c0d1e2f3n", "type": "cards", "title": "Options", "half": False, "numbered": False, "grid": True, "items": [
               {"title": "Cockpit", "body": "", "tags": [{"text": "Recommend", "tone": "good"}], "mark": "V-04", "tone": "good"},
               {"title": "Iframes", "body": "Blocked.", "tags": []}]}]}]}),
+    ("1.5 slides", "A deck that opens as a presentation: slide blocks with every field, a bar with a tone and a logo row. "
+     "view, a bar's tone and an images block's style appear only when used.",
+     {"title": "Deck", "subtitle": "", "assets": {"a9z8y7x6w5v4u": SHA},
+      "options": dict(OPT, toc=True, view="present"),
+      "tabs": [{"id": "a1b2c3d4e5f6g", "title": "", "blocks": [
+          {"id": "a2b3c4d5e6f7h", "type": "slide", "layout": "title", "label": "Planning night", "title": "Spring plan", "subtitle": "What we try next", "foot": "", "notes": "Welcome.\n\nOne hour."},
+          {"id": "a3b4c5d6e7f8i", "type": "slide", "layout": "content", "label": "Last season", "title": "In numbers", "subtitle": "", "foot": "Sign-in sheet", "notes": ""},
+          {"id": "a4b5c6d7e8f9j", "type": "bars", "title": "", "half": False, "items": [{"label": "May", "value": "720 h", "note": "", "tone": "good"}, {"label": "July", "value": "410 h", "note": ""}]},
+          {"id": "a5b6c7d8e9f0k", "type": "images", "title": "", "half": False, "items": [{"asset": "a9z8y7x6w5v4u", "caption": "Partner"}], "style": "logos"}]}]}),
 ]
 
 vectors = []

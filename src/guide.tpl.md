@@ -261,8 +261,9 @@ A document with one tab may use `"blocks": [...]` at the top level instead of `"
 | `options.font` | `system` makes a lightweight file: the reader's own font instead of the embedded Figtree (about 27 KB smaller). Leave it out otherwise. New in 1.3. |
 | `options.progress` | `false` removes the thin reading-progress bar along the top of the page. Leave it out otherwise. New in 1.3. |
 | `options.edit` | `false` removes the Edit button, which opens the online editor so the reader can drop the file in. Leave it out otherwise (for example, remove it in a file for a client). New in 1.3. |
+| `options.view` | `present` makes a file with `slide` blocks open as a presentation (see *Presentations* in section 5). Leave it out to open as a document; readers can switch either way. It has no effect in a file without slides. New in 1.5. |
 
-The settings marked 1.2 and 1.3 are written only when they differ from the default: leave them out rather than writing `false`, `green` or empty values (except `progress` and `edit`, which are written only as `false`). A logo of 100 KB or less is also used as the browser-tab icon.
+The settings marked 1.2, 1.3 and 1.5 are written only when they differ from the default: leave them out rather than writing `false`, `green` or empty values (except `progress` and `edit`, which are written only as `false`, and `view`, written only as `present`). A logo of 100 KB or less is also used as the browser-tab icon.
 
 ### Tabs
 
@@ -270,7 +271,7 @@ Tabs are one level only. Use them when the document has clearly separate parts (
 
 ### Blocks
 
-Every block except `heading` accepts `title` (optional section title) and `half` (optional, default `false`).
+Every block except `heading` and `slide` accepts `title` (optional section title) and `half` (optional, default `false`).
 
 | `type` | Fields | Notes |
 |---|---|---|
@@ -281,16 +282,17 @@ Every block except `heading` accepts `title` (optional section title) and `half`
 | `checklist` | `items`: `{"text", "done"}` | `done` defaults to `false`. Mark items done only if the input says so. |
 | `table` | `rows`: list of rows of strings | The first row is the header. Needs at least one data row. Columns of only numbers are right-aligned automatically. |
 | `collapsible` | `items`: `{"summary", "body"}` | `summary` is the clickable label; `body` is plain text. |
-| `images` | `items`: `{"file", "caption"}` (or just a path) | Optional `name`. Files must be images. |
+| `images` | `items`: `{"file", "caption"}` (or just a path) | Optional `name`. Files must be images. Since 1.5, `"style": "logos"` shows the images as a row of small logos with their captions beside them (partner or product logos); write it only when used. |
 | `files` | `items`: `{"file", "note"}` (or just a path), plus `desc` | Optional `name` sets the download name. `desc` shows the notes; it defaults to `true` when any item has a note. |
 | `stats` | `items`: `{"value", "label", "note"}` | Stat tiles: a big `value` (number or short fact), a `label` saying what it is, an optional small `note`. Three to six tiles read best. |
 | `cards` | `items`: `{"title", "body", "tags"}`, plus `numbered` | One card per option, risk or recommendation. `body` is Markdown (section 6). `tags` is a list of `{"text", "tone"}` shown as coloured labels; `tone` is `good` (green), `caution` (amber), `bad` (red) or `neutral`. `numbered` (default `true`) shows a number in a circle, for ranked options. Since 1.3: `grid: true` lays the cards side by side, and each card may have `mark` (a short reference such as `V-04`, shown before the title) and `tone` (a coloured top edge, for verdicts such as Recommend, Test first, Avoid). Write `grid`, `mark` and `tone` only when used. |
 | `steps` | `items`: `{"when", "title", "body"}` | A timeline or sequence. `when` is a short date or phase shown above the title (optional); `body` is Markdown. New in 1.3. |
 | `flow` | `items`: `{"title", "body"}`, plus `end` | Boxes joined by downward arrows: a process or pipeline. `body` is a short plain line. `end: true` highlights the last box as the outcome. New in 1.3. |
-| `bars` | `items`: `{"label", "value", "note"}` | A horizontal bar per item. `value` is shown as written (`42.66 s`, `$3,400`, `12%`); the bar length follows the first number in it, relative to the largest. Items without a number get an empty bar. New in 1.3. |
+| `bars` | `items`: `{"label", "value", "note"}` | A horizontal bar per item. `value` is shown as written (`42.66 s`, `$3,400`, `12%`); the bar length follows the first number in it, relative to the largest. Items without a number get an empty bar. New in 1.3. Since 1.5 an item may have `tone` (`good` green, `caution` amber, `bad` red, `neutral` grey) to colour its bar; without it the bar uses the accent. Write `tone` only when used. |
 | `compare` | `items`: `{"title", "body", "tone"}` | Side-by-side columns such as Do / Don't, Pros / Cons or Before / After. `body` is Markdown, `tone` as for card tags colours the column's top edge and heading. New in 1.3. |
 | `copy` | `text` | Copy-ready text (a script, prompt, email or post): shown in a box that selects all of itself on one click. Line breaks are kept. New in 1.3. |
 | `quote` | `text`, `cite` | A highlighted quotation; `cite` says who said it or where it is from. New in 1.3. |
+| `slide` | `layout`, `label`, `title`, `subtitle`, `foot`, `notes` | Starts a slide: the blocks after it, up to the next `slide`, are the slide's content. `layout` is one of the layouts in *Presentations* (section 5), default `content`. `label` is the small line above the title, `subtitle` the line under it, `foot` a short line at the bottom of the slide, `notes` the speaker notes (plain text, blank lines between paragraphs). New in 1.5. |
 | `sources` | `items`: `{"title", "url", "accessed", "group", "note"}` | The sources behind the document. `accessed` is the date the page was read (`YYYY-MM-DD`). Items with the same `group` are listed together under it. `url` must be a web address; anything else is shown as plain text. |
 
 **Status chips in tables.** A table cell whose whole text is `[[Label]]` or `[[Label|tone]]` shows as a small coloured label (tones as for card tags), for example `[[Built|good]]`, `[[Planned]]`. Anything else in a cell is plain text.
@@ -353,6 +355,43 @@ People compare a Helix file with the polished HTML summaries an assistant can wr
 6. **End with the record.** Decisions or next steps (checklist or steps), then **sources**.
 
 A report of any length should normally use at least four different block types. `examples/research-report/` shows the pattern.
+
+### Presentations
+
+Since 1.5 a Helix file can also be a slide deck. It stays one file and the same format: `slide` blocks mark where each slide starts, and the reader switches between **Present** (one 16:9 slide per screen) and **Read view** (the same content as a long document). No scripts are involved. Arrow keys, Space and Page Down move one slide; each slide has Previous and Next, a slide menu, the slide number, the theme switch and a Notes button; pictures still enlarge on click. Printing while presenting gives one 16:9 page per slide in the current theme, so Print, then Save as PDF, makes a PDF of the deck.
+
+To make a deck:
+
+1. Set `options.view` to `present` so the file opens as a presentation.
+2. Start with a `slide` with `layout: "title"`: the title, a subtitle and, if useful, two or three **cards** or a **quote** under it.
+3. Give each slide **one idea**: a title that states the point, an optional `subtitle`, and one to three blocks. Roughly 40 words of visible text per slide is plenty; put the rest in `notes`.
+4. Use the visual blocks: **stats** for headline numbers, **bars** (with `tone`) for comparisons, **images** for pictures (`style: "logos"` for logos), **flow** and **steps** for processes and plans, **compare** for two sides, **quote** for a voice, **table** for a short table (five rows or fewer).
+5. Group slides with `label` (the same label on each slide of a part) and, for longer decks, a `slide` with `layout: "section"` before each part.
+6. End with next steps or a single takeaway.
+
+Slides have a fixed 16:9 shape and text scales with the screen, so content that does not fit is cut off at the slide's edge: split a crowded slide in two rather than shrinking it. Blocks before the first `slide` appear only in Read view.
+
+| `layout` | Use it for |
+|---|---|
+| `content` | The default: title and subtitle, then the blocks one under another. |
+| `title` | The opening slide: a bigger title. In Read view its heading is hidden, because the page title already shows it. |
+| `section` | A divider before a part of the deck: label, big title, subtitle, no blocks. |
+| `media` | Image beside text: the first block on the left, the second (usually a single image) on the right. |
+| `image` | One large picture under the title. |
+| `split` | Two blocks side by side in equal columns. |
+| `statement` | One sentence in very large type (the title), optionally with a quote or a big number. |
+
+```json
+{"title": "Spring season plan", "options": {"view": "present", "eyebrow": "Riverside Community Garden"},
+ "tabs": [{"blocks": [
+  {"type": "slide", "layout": "title", "label": "Riverside Community Garden", "title": "Spring season plan", "subtitle": "What we grew and what we try next", "notes": "Welcome everyone."},
+  {"type": "slide", "label": "Last season", "title": "The season in numbers", "subtitle": "One stretch ran short of hands", "foot": "Hours from the sign-in sheet."},
+  {"type": "stats", "items": [{"value": "42", "label": "plots tended"}, {"value": "1,860", "label": "volunteer hours"}]},
+  {"type": "bars", "items": [{"label": "May to June", "value": "720 h", "tone": "good"}, {"label": "July to August", "value": "410 h", "tone": "caution"}]},
+  {"type": "slide", "layout": "statement", "title": "Every tended plot feeds about four households."}]}]}
+```
+
+`examples/presentation/` is a complete deck. In the editor, **Make slides from the sections** (in Options) turns an existing document into slides, and the **Presentation** starting point gives a ready-made deck to fill in.
 
 Layout guidance:
 
@@ -581,11 +620,15 @@ The simplest reliable path is to produce a spec and run `helix.py build`, or ope
 | verdict cards | `<li class="k-TONE">` when a card has a tone, `<h3><span class="mark">MARK</span>Title</h3>` when it has a mark; `<ol class="cards grid">` (after `plain`) when `grid` is set |
 | title area | always `<header class="top">`: the logo `<img class="logo">` if any, then `<div class="ht">` with the status, `<p class="eyebrow">`, the `<h1>` (`<h1 class="lg">` when large), `<p class="sub">` and `<ul class="facts">` |
 | tool row | `<div class="hxbar">` after the header: the AI Notes and Revision Log buttons (`<details class="hx hx-ai" name="hx"><summary>AI Notes</summary><div class="hxp">...</div></details>`), `<span class="sp"></span>`, the theme switch (three radio inputs `hx-th-green`, `hx-th-dark`, `hx-th-light` with labels, the document's theme checked) and the Edit link |
+| slide | `<div class="sl l-LAYOUT" id="slide-N"><div class="sf"><header class="sh" id="r-N"><p class="slabel">Label</p><h2>Title</h2><p class="slead">Subtitle</p><a class="hxbtn hxpres sread" href="#slide-N">Present</a></header><div class="sb">the slide's blocks</div><p class="sfoot">Foot</p></div><div class="sbar">controls and notes</div></div>`; N counts slides across the whole document from 1. The controls are `<nav class="sc">`: Previous and Next links (`<span class="hxbtn off">` at the ends), the slide menu `<details class="sj" name="hxs">` listing every slide, `<span class="scount">N / TOTAL</span>`, a Read view link to `#r-N`, theme labels for the three theme radios and the full-screen hint; then `<details class="snotes" name="hxs">` with the speaker notes when there are any. Blocks before a tab's first slide are wrapped in `<div class="pre">`. |
+| bar tone | `<div class="br k-TONE">` when the item has a tone |
+| logos | `<div class="gallery logos">` (after `one` for a single image) when `style` is `logos` |
 | contents | `<div class="lay"><nav class="toc" aria-label="Contents"><p class="toch">Contents</p><ul><li><a href="#s-ID">..</a></li><li class="sub">..</li></ul></nav><div class="col">blocks</div></div>` in each tab with two or more entries |
 
 - Two neighbouring blocks that both have `half` set share a `<div class="row2">`.
 - All text is escaped (`&`, `<`, `>`, `"`). A block with nothing to show produces no HTML but stays in the data block.
 - With two or more tabs, each tab is `<div class="panel" id="t-ID">` and a tab bar of links `#t-ID` switches between them using only CSS.
+- In a file with slides, the contents list (titled "Slides") links each slide's heading `#r-N`, with each label or section as a group; the tool row gets `<a class="hxbtn hxpres" href="#slide-1">Present</a>` after the AI Notes and Revision Log; the slide stylesheet `SLIDE_CSS` follows `DOC_CSS`; and `<html>` gets `data-view="present"` when `options.view` is `present`. The present view applies while a slide is the link target, or when the file opens with `data-view="present"` and no link target.
 
 ### Themes, font and the page
 
@@ -597,7 +640,7 @@ Every value comes from the Green Helix OS Design Standard V1.1 and lives in the 
 | Dark | `dark` | The same on a neutral graphite gradient |
 | White | `light` | White-to-grey gradient, white panels on a soft shadow |
 
-- `<html data-theme="THEME">` sets the theme the file opens in, and is the fallback in browsers without `:has()`. The radio inputs in the tool row switch themes with CSS alone (`:root:has(#hx-th-dark:checked)`); no script is involved. Print always uses the White values.
+- `<html data-theme="THEME">` sets the theme the file opens in, and is the fallback in browsers without `:has()`. The radio inputs in the tool row switch themes with CSS alone (`:root:has(#hx-th-dark:checked)`); no script is involved. Print uses the White values, except a presentation printed while presenting, which keeps the current theme (one 338.67 by 190.5 mm page per slide).
 - Figtree (SIL Open Font License 1.1, Latin subset, variable weight) is embedded as one `@font-face` rule at the end of the stylesheet, after the data block, so readers of the JSON never pay for it. `options.font: "system"` leaves it out.
 - Since 1.3 the security line includes `font-src data:`. `helix.py check` also accepts the 1.0 to 1.2 line.
 - `<div class="hxprog" aria-hidden="true"></div>` right after `<body>` is the reading-progress bar (browsers with scroll-linked animations; elsewhere it stays hidden).
