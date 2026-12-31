@@ -1535,7 +1535,7 @@ var BODY={
     var wrap=h('div'),tg=b.target||{value:'',label:''};
     if(!pageView()){ /* Blocks view shows the chart above its numbers, and draws it again as they change */
       var pv=h('div',{class:'chartpv'}),r=pv.attachShadow({mode:'open'}),st=document.createElement('style'),m=document.createElement('main');st.textContent=embedCss()+':host{display:block;background:none!important;border-radius:14px;min-height:0!important}main{padding:0!important;max-width:none!important}section{margin:0!important;padding:18px 20px!important}';
-      var draw=function(){pv.setAttribute('data-theme',EMBED?EMBED.theme:has(THEMES,doc.options.theme)?doc.options.theme:'green');m.innerHTML=OUT.chart(Object.assign({},b,{title:''}))||'<section>The chart appears here once there are numbers below.</section>';};
+      var draw=function(){pv.setAttribute('data-theme',shownTheme());m.innerHTML=OUT.chart(Object.assign({},b,{title:''}))||'<section>The chart appears here once there are numbers below.</section>';};
       r.append(st,m);draw();wrap.append(pv);wrap.addEventListener('input',draw);}
     wrap.append(h('div',{class:'kinds',role:'group','aria-label':'Kind of chart'},Object.keys(CHARTS).map(function(k){return h('button',{type:'button',class:'mini','aria-pressed':b.kind===k?'true':'false',onclick:function(){b.kind=k;touch();render();}},CHARTS[k]);})));
     var nb=h('input',{type:'checkbox',onchange:function(e){if(e.target.checked)b.values=true;else delete b.values;touch();render();}});nb.checked=b.values===true;
@@ -2741,6 +2741,8 @@ function embedMeasure(){
   EMBED.frame=requestAnimationFrame(function(){EMBED.frame=0;if(!document.documentElement.clientWidth)return;
     var hgt=Math.ceil(document.body.getBoundingClientRect().height);if(hgt>0&&hgt!==EMBED.height){EMBED.height=hgt;embedReply('height',{height:hgt});}});
 }
+/* In a host's frame the theme on the page element is the one to show: the host sets it. */
+function shownTheme(){return EMBED?document.documentElement.getAttribute('data-theme')||EMBED.theme:has(THEMES,doc.options.theme)?doc.options.theme:'green';}
 function embedStart(){
   if(EMBED)return;
   EMBED={channel:'',loaded:false,height:0,frame:0,accepted:'',pending:'',theme:'green'};
@@ -2757,6 +2759,7 @@ function embedStart(){
     if(!a.closest('.tabbar'))requestAnimationFrame(function(){requestAnimationFrame(function(){(t||pv).scrollIntoView({block:'start'});});});
   });
   new ResizeObserver(embedMeasure).observe(document.body,{box:'border-box'});
+  new MutationObserver(function(){[PG.host].concat(Array.prototype.slice.call(document.querySelectorAll('.chartpv'))).forEach(function(e){if(e)e.setAttribute('data-theme',shownTheme());});}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
   window.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();e.stopImmediatePropagation();embedSave();}},true);
 }
 /* The preview is drawn in a shadow root inside the frame, so it adds to the editor's height and the Dashboard can size the frame. */
