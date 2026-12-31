@@ -2,6 +2,7 @@
 main{max-width:1000px!important;padding:34px 40px 140px!important;margin:0 auto!important;width:100%}
 :host(.hx-no-present) main{max-width:none!important}
 .toc,.hxbar,.hxprog{display:none!important}
+.top{margin-bottom:38px}
 section,h2.group,.sf,.top .ht{cursor:text}
 .pgb{position:relative}
 .pgb:hover{outline:1.5px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:4px;border-radius:20px}

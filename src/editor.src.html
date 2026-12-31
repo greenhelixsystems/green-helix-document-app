@@ -2827,7 +2827,7 @@ function embedMessage(e){
       EMBED.loaded=true;EMBED.height=0;embedMeasure();embedReply('loaded',{});
     }
     if(v.type==='preview'&&EMBED.loaded)embedPreview(v.value===true);
-    if(v.type==='view'&&(v.value==='page'||v.value==='blocks')){pgMode(v.value);EMBED.height=0;embedMeasure();}
+    if(v.type==='view'&&(v.value==='page'||v.value==='blocks')){var shown=previewing;if(shown)embedPreview(false);pgMode(v.value);if(shown)embedPreview(true);EMBED.height=0;embedMeasure();}
     if(v.type==='save'&&EMBED.loaded)embedSave();
     if(v.type==='render')embedReply('rendered',{html:embedRender(v.bundle),requestId:v.requestId});
     if(v.type==='saved'||(v.type==='revision'&&EMBED.loaded)){
