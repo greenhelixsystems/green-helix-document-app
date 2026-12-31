@@ -1,6 +1,6 @@
 # Helix workflow for AI assistants
 
-*A short, customisable template (Helix 1.5). Copy it into your AI assistant's standing instructions or project files, then edit the parts marked **Customise**. The full specification is `HELIX-guide.md`; you rarely need it.*
+*A short, customisable template (Helix 1.6). Copy it into your AI assistant's standing instructions or project files, then edit the parts marked **Customise**. The full specification is `HELIX-guide.md`; you rarely need it.*
 
 ## The rule
 
@@ -15,7 +15,10 @@ With code (preferred), give the assistant `helix.py` as a file and have it run, 
 ```
 python helix.py outline Name_v1.2.helix.html        # identity, version, AI Notes, a one-line outline of every block
 python helix.py get Name_v1.2.helix.html --focus    # full text of the focus blocks, plus the base hash
+python helix.py get Name_v1.2.helix.html ID --section   # one heading or slide with everything under it
 ```
+
+A long document's outline lists sections, not every block. Open one tab with `outline FILE --tab TABID` when you need its blocks.
 
 With code but no `helix.py`, these lines print just the AI Notes and the focus:
 
@@ -55,6 +58,8 @@ Prefer a patch to a rebuild. It changes blocks by id and keeps everything else b
 ```
 python helix.py patch Name_v1.2.helix.html patch.json     # writes Name_v1.3.helix.html
 ```
+
+For a small change, send only that: `replace_text` (`find`, `with`) for a few words; `set_item`, `insert_item`, `delete_item` and `move_item` for one item of a list or one row of a table or chart, named by `item` (from 1) or `match`, for example `{"op": "set_item", "id": "ID", "match": {"Item": "Gravel"}, "fields": {"Cost": "320"}}`.
 
 Other ops: `insert`, `delete`, `move`, `title`, `attach`. A **CONFLICT** means the file changed since you read it: read it again. A **PROTECTED** refusal means you touched a block you must leave alone.
 

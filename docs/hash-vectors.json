@@ -604,6 +604,87 @@
    },
    "canonical": "{\"assets\":{\"a9z8y7x6w5v4u\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"},\"options\":{\"about\":true,\"accent\":\"green\",\"fingerprints\":false,\"footer\":{\"author\":\"\",\"date\":\"\",\"on\":false,\"version\":\"\"},\"logo\":\"\",\"status\":\"\",\"toc\":true,\"view\":\"present\"},\"subtitle\":\"\",\"tabs\":[{\"blocks\":[{\"foot\":\"\",\"id\":\"a2b3c4d5e6f7h\",\"label\":\"Planning night\",\"layout\":\"title\",\"notes\":\"Welcome.\\n\\nOne hour.\",\"subtitle\":\"What we try next\",\"title\":\"Spring plan\",\"type\":\"slide\"},{\"foot\":\"Sign-in sheet\",\"id\":\"a3b4c5d6e7f8i\",\"label\":\"Last season\",\"layout\":\"content\",\"notes\":\"\",\"subtitle\":\"\",\"title\":\"In numbers\",\"type\":\"slide\"},{\"half\":false,\"id\":\"a4b5c6d7e8f9j\",\"items\":[{\"label\":\"May\",\"note\":\"\",\"tone\":\"good\",\"value\":\"720 h\"},{\"label\":\"July\",\"note\":\"\",\"value\":\"410 h\"}],\"title\":\"\",\"type\":\"bars\"},{\"half\":false,\"id\":\"a5b6c7d8e9f0k\",\"items\":[{\"asset\":\"a9z8y7x6w5v4u\",\"caption\":\"Partner\"}],\"style\":\"logos\",\"title\":\"\",\"type\":\"images\"}],\"id\":\"a1b2c3d4e5f6g\",\"title\":\"\"}],\"title\":\"Deck\"}",
    "sha256": "066c1816160ce615e38ea88eb47b612a5b97143577b9d44e08c48f8111d909c1"
+  },
+  {
+   "name": "1.6 chart",
+   "note": "Two charts: one with every field, one with only the required ones. Cells are strings as typed. values, target and note appear only when used.",
+   "content": {
+    "title": "Charts",
+    "subtitle": "",
+    "assets": {},
+    "options": {
+     "toc": true,
+     "accent": "green",
+     "footer": {
+      "on": false,
+      "author": "",
+      "version": "",
+      "date": ""
+     },
+     "logo": "",
+     "status": "",
+     "fingerprints": false,
+     "about": true
+    },
+    "tabs": [
+     {
+      "id": "a1b2c3d4e5f6g",
+      "title": "",
+      "blocks": [
+       {
+        "id": "a2b3c4d5e6f7h",
+        "type": "chart",
+        "title": "Earnings",
+        "half": false,
+        "kind": "line",
+        "rows": [
+         [
+          "Year",
+          "With the team"
+         ],
+         [
+          "2027",
+          "$42,000"
+         ],
+         [
+          "2028",
+          "$115,000"
+         ]
+        ],
+        "values": true,
+        "target": {
+         "value": "$250,000",
+         "label": "Target"
+        },
+        "note": "Illustrative."
+       },
+       {
+        "id": "a3b4c5d6e7f8i",
+        "type": "chart",
+        "title": "",
+        "half": true,
+        "kind": "donut",
+        "rows": [
+         [
+          "Holding",
+          "Share"
+         ],
+         [
+          "Equity",
+          "60%"
+         ],
+         [
+          "Bonds",
+          "40%"
+         ]
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "canonical": "{\"assets\":{},\"options\":{\"about\":true,\"accent\":\"green\",\"fingerprints\":false,\"footer\":{\"author\":\"\",\"date\":\"\",\"on\":false,\"version\":\"\"},\"logo\":\"\",\"status\":\"\",\"toc\":true},\"subtitle\":\"\",\"tabs\":[{\"blocks\":[{\"half\":false,\"id\":\"a2b3c4d5e6f7h\",\"kind\":\"line\",\"note\":\"Illustrative.\",\"rows\":[[\"Year\",\"With the team\"],[\"2027\",\"$42,000\"],[\"2028\",\"$115,000\"]],\"target\":{\"label\":\"Target\",\"value\":\"$250,000\"},\"title\":\"Earnings\",\"type\":\"chart\",\"values\":true},{\"half\":true,\"id\":\"a3b4c5d6e7f8i\",\"kind\":\"donut\",\"rows\":[[\"Holding\",\"Share\"],[\"Equity\",\"60%\"],[\"Bonds\",\"40%\"]],\"title\":\"\",\"type\":\"chart\"}],\"id\":\"a1b2c3d4e5f6g\",\"title\":\"\"}],\"title\":\"Charts\"}",
+   "sha256": "a1bb9ca66b9709c071f2f2cf8300514d088a72ff669bda5a525cd7c886406ffc"
   }
  ]
 }

@@ -68,7 +68,7 @@ def block_text(b, assets):
         return "\n".join(("[x] " if it["done"] else "[ ] ") + it["text"] for it in b["items"])
     if t == "collapsible":
         return "\n".join(it["summary"] + "\n" + it["body"] for it in b["items"])
-    if t == "table":
+    if t in ("table", "chart"):
         return "\n".join(" | ".join(r) for r in b["rows"])
     if t == "images":
         return "\n".join((assets[it["asset"]]["name"] if it["asset"] in assets else "") + (": " + it["caption"] if it["caption"] else "") for it in b["items"])
@@ -110,7 +110,29 @@ def _ai(doc):
     return doc.get("ai") or {}
 
 
-def outline(path):
+LONG = 60  # from this many blocks on, the outline lists sections instead of every block
+
+
+def _sections(t, assets, focus, protect):
+    """1.6: a tab of a long document in short: one entry per heading or slide, with how much is under it."""
+    out = []
+    for b in t["blocks"]:
+        if b["type"] in ("heading", "slide") or not out:
+            out.append({"id": b["id"], "title": _title(b), "blocks": 0, "chars": 0})
+        s = out[-1]
+        if b["type"] not in ("heading", "slide"):
+            s["blocks"] += 1
+            if not s["title"]:
+                s["title"] = _title(b)
+        s["chars"] += len(block_text(b, assets))
+        if b["id"] in focus:
+            s["focus"] = True
+        if b["id"] in protect:
+            s["protect"] = True
+    return out
+
+
+def outline(path, only=None, full=False):
     data, n_json = read_data_block(path)
     doc, assets = light_load(data)
     m = doc["meta"]
@@ -124,7 +146,17 @@ def outline(path):
             used[it["asset"] if b["type"] == "images" else it] = b["id"]
     tabs = []
     focus_chars = 0
+    only = list(only or [])
+    bad = [x for x in only if x not in [t["id"] for t in doc["tabs"]]]
+    if bad:
+        raise ValueError("no tab with id: " + ", ".join(bad))
+    n_blocks = sum(len(t["blocks"]) for t in doc["tabs"])
+    short = not full and (bool(only) or n_blocks >= LONG)
     for t in doc["tabs"]:
+        if short and t["id"] not in only:
+            focus_chars += sum(len(block_text(b, assets)) for b in t["blocks"] if b["id"] in focus)
+            tabs.append({"id": t["id"], "title": t["title"], "block_count": len(t["blocks"]), "sections": _sections(t, assets, focus, protect)})
+            continue
         bl = []
         for b in t["blocks"]:
             text = block_text(b, assets)
@@ -153,7 +185,13 @@ def outline(path):
     out["log"] = m["log"][-3:]
     out["log_entries"] = len(m["log"])
     out["tabs"] = tabs
-    out["assets"] = [prune({"id": k, "name": a["name"], "type": a["type"], "bytes": a["bytes"], "sha256": a["sha"], "in": used.get(k, "")}) for k, a in assets.items()]
+    if short:
+        out["note"] = ("Long document: each tab lists its sections, not every block. outline FILE --tab TABID lists one tab's blocks; get FILE ID --section reads a section; "
+                       "outline FILE --full lists everything.")
+        shown = set(k for k, b in used.items() for t in doc["tabs"] if t["id"] in only for x in t["blocks"] if x["id"] == b)
+        out["asset_count"] = len(assets)
+        out["asset_bytes"] = sum(a["bytes"] for a in assets.values())
+    out["assets"] = [prune({"id": k, "name": a["name"], "type": a["type"], "bytes": a["bytes"], "sha256": a["sha"], "in": used.get(k, "")}) for k, a in assets.items() if not short or k in shown]
     out["size"] = {"file_bytes": os.path.getsize(path), "data_block_chars": n_json, "focus_chars": focus_chars}
     return out
 
@@ -198,7 +236,23 @@ def hash_report(path, show=False):
     return out
 
 
-def get_blocks(path, ids, focus=False, as_md=False):
+def _section_ids(doc, ids):
+    """1.6: a heading or slide stands for itself and everything under it, up to the next one."""
+    out = []
+    for t in doc["tabs"]:
+        for i, b in enumerate(t["blocks"]):
+            if b["id"] not in ids:
+                continue
+            out.append(b["id"])
+            if b["type"] in ("heading", "slide"):
+                for x in t["blocks"][i + 1:]:
+                    if x["type"] in ("heading", "slide"):
+                        break
+                    out.append(x["id"])
+    return out
+
+
+def get_blocks(path, ids, focus=False, as_md=False, section=False):
     data, _n = read_data_block(path)
     doc, assets = light_load(data)
     ai = _ai(doc)
@@ -209,6 +263,8 @@ def get_blocks(path, ids, focus=False, as_md=False):
     unknown = [x for x in want if x not in known]
     if unknown:
         raise ValueError("no block or tab with id: " + ", ".join(unknown))
+    if section:
+        want = want + _section_ids(doc, want)
     pick = set(_expand(doc, want))
     protect = set(_expand(doc, ai.get("protect", [])))
     _order, paths = gather_files(doc, assets)
@@ -287,6 +343,123 @@ def _place(doc, op, block):
         tab["blocks"].append(block)
 
 
+# 1.6: changing one item of a block without sending the whole block again
+_ITEM_KEYS = {"collapsible": ("summary", "body"), "checklist": ("text", "done"), "stats": ("value", "label", "note"), "cards": ("title", "body", "tags", "mark", "tone"),
+              "sources": ("title", "url", "accessed", "group", "note"), "steps": ("when", "title", "body"), "flow": ("title", "body"), "bars": ("label", "value", "note", "tone"),
+              "compare": ("title", "body", "tone"), "images": ("caption",), "files": ("note",)}
+_TEXT_FIELD = {"heading": "text", "markdown": "md", "text": "html", "callout": "text", "copy": "text", "quote": "text", "slide": "notes"}
+
+
+def _item_list(b, k):
+    if b["type"] in ("table", "chart"):
+        return b["rows"]
+    if b["type"] not in _ITEM_KEYS:
+        raise ValueError("op %d: a %s block has no items; use set or replace_text" % (k, b["type"]))
+    return b["items"]
+
+
+def _item_at(b, op, k, name="item"):
+    """The position of an item: "item": N counts from 1 (row 1 of a table or chart is its heading row), or "match": {field: value}."""
+    its = _item_list(b, k)
+    n = op.get(name)
+    if name == "item" and n is None and isinstance(op.get("match"), dict) and op["match"]:
+        def same(it, f, v):
+            if isinstance(it, list):
+                return _s(it[_column(b, f, k)]) == _s(v)
+            return isinstance(it, dict) and _s(it.get(f)) == _s(v)
+        hits = [i for i, it in enumerate(its) if all(same(it, f, v) for f, v in op["match"].items()) and not (isinstance(it, list) and i == 0)]
+        if len(hits) != 1:
+            raise ValueError("op %d: match fits %d items of block %s; it has to fit exactly one" % (k, len(hits), b["id"]))
+        return hits[0]
+    if isinstance(n, bool) or not isinstance(n, int) or not 1 <= n <= len(its):
+        raise ValueError("op %d: %s must be a number from 1 to %d for block %s" % (k, name, len(its), b["id"]))
+    return n - 1
+
+
+def _column(b, f, k):
+    """A column of a table or chart, by number from 1 or by its heading."""
+    head = b["rows"][0]
+    if isinstance(f, int) and not isinstance(f, bool) or re.fullmatch(r"[0-9]{1,3}", _s(f)) and _s(f) not in [trim(x) for x in head]:
+        c = int(f)
+        if 1 <= c <= len(head):
+            return c - 1
+    hits = [i for i, x in enumerate(head) if trim(x) == trim(_s(f))]
+    if len(hits) != 1:
+        raise ValueError("op %d: no single column %r in block %s (use its number, from 1, or its heading)" % (k, f, b["id"]))
+    return hits[0]
+
+
+def _item_op(d, op, k):
+    kind = op["op"]
+    _t, _i, b = _find_block(d, op.get("id"))
+    if not _known(b):
+        raise ValueError("op %d: block %s was made with a newer version of Helix (type %s); get the newer helix.py to change it" % (k, b["id"], b["type"]))
+    if kind == "replace_text":
+        f = op.get("field") or _TEXT_FIELD.get(b["type"]) or ""
+        if f in ("id", "type") or not isinstance(b.get(f), str):
+            raise ValueError("op %d: name the text field to change in block %s" % (k, b["id"]) + (" (%r is not one)" % f if f else ""))
+        find, new = op.get("find"), op.get("with")
+        if not isinstance(find, str) or not find or not isinstance(new, str):
+            raise ValueError("op %d: replace_text needs find and with" % k)
+        n = b[f].count(find)
+        if n < 1 or (n > 1 and op.get("all") is not True):
+            raise ValueError("op %d: %r appears %d times in %s of block %s; it has to appear once (or add \"all\": true)" % (k, find[:60], n, f, b["id"]))
+        b[f] = b[f].replace(find, new)
+        return
+    its = _item_list(b, k)
+    rows = b["type"] in ("table", "chart")
+    if kind == "set_item":
+        i = _item_at(b, op, k)
+        fields = op.get("fields")
+        if not isinstance(fields, dict) or not fields:
+            raise ValueError("op %d: set_item needs fields" % k)
+        for f, v in fields.items():
+            if rows:
+                its[i][_column(b, f, k)] = _s(v)
+                continue
+            if f not in _ITEM_KEYS[b["type"]]:
+                raise ValueError("op %d: items of a %s block have %s, not %r" % (k, b["type"], ", ".join(_ITEM_KEYS[b["type"]]), f))
+            if b["type"] == "files":
+                b["notes"][its[i]] = _s(v)
+                b["desc"] = True
+            elif v is None and f in ("mark", "tone"):
+                its[i].pop(f, None)
+            else:
+                its[i][f] = v
+    elif kind == "insert_item":
+        v = op.get("value")
+        if b["type"] in ("images", "files"):
+            raise ValueError("op %d: pictures and files are added with attach" % k)
+        if rows and isinstance(v, dict):
+            r = ["" for _ in b["rows"][0]]
+            for f, x in v.items():
+                r[_column(b, f, k)] = _s(x)
+            v = r
+        if not isinstance(v, list if rows else dict) or not v:
+            raise ValueError("op %d: insert_item needs a value (%s)" % (k, "a list of cells" if rows else ", ".join(_ITEM_KEYS[b["type"]])))
+        if not rows and [f for f in v if f not in _ITEM_KEYS[b["type"]]]:
+            raise ValueError("op %d: items of a %s block have %s" % (k, b["type"], ", ".join(_ITEM_KEYS[b["type"]])))
+        if rows and len(v) > len(b["rows"][0]):
+            raise ValueError("op %d: the row has %d cells, but block %s has %d columns" % (k, len(v), b["id"], len(b["rows"][0])))
+        at = op.get("at", len(its) + 1)
+        if isinstance(at, bool) or not isinstance(at, int) or not (2 if rows else 1) <= at <= len(its) + 1:
+            raise ValueError("op %d: at must be a number from %d to %d" % (k, 2 if rows else 1, len(its) + 1))
+        its.insert(at - 1, v)
+    else:
+        i = _item_at(b, op, k)
+        if rows and i == 0:
+            raise ValueError("op %d: the heading row cannot be moved or deleted" % k)
+        if kind == "delete_item":
+            x = its.pop(i)
+            if b["type"] == "files":
+                b["notes"].pop(x, None)
+        else:
+            to = _item_at(b, op, k, "to")
+            if rows and to == 0:
+                raise ValueError("op %d: row 1 is the heading row" % k)
+            its.insert(to, its.pop(i))
+
+
 def _block_map(doc):
     return dict((b["id"], json.dumps(b, sort_keys=True)) for _t, _i, b in _each_block(doc))
 
@@ -312,6 +485,8 @@ def apply_patch(doc, assets, patch, base_dir=".", ids=None):
                 if x in ("id", "type"):
                     raise ValueError("op %d: a block's id and type cannot change (delete it and insert a new one)" % (k + 1))
                 b[x] = y
+        elif kind in ("set_item", "insert_item", "delete_item", "move_item", "replace_text"):
+            _item_op(d, op, k + 1)
         elif kind == "insert":
             nb = op.get("block")
             if not isinstance(nb, dict) or nb.get("type") not in _BLOCK_TYPES:
@@ -365,7 +540,7 @@ def apply_patch(doc, assets, patch, base_dir=".", ids=None):
             else:
                 raise ValueError("op %d: attach goes into an Images or Files block" % (k + 1))
         else:
-            raise ValueError("op %d: unknown op %r (set, insert, delete, move, ai, title, attach)" % (k + 1, kind))
+            raise ValueError("op %d: unknown op %r (set, set_item, insert_item, delete_item, move_item, replace_text, insert, delete, move, ai, title, attach)" % (k + 1, kind))
     # Normalise through the loader, exactly as reopening the saved file would.
     meta_info = dict((k, {"name": x["name"], "type": x["type"], "bytes": x["bytes"], "sha256": fingerprint(x)}) for k, x in a.items())
     raw = {"format": "helix", "version": FORMAT_VERSION, "title": d["title"], "subtitle": d["subtitle"], "options": d["options"],

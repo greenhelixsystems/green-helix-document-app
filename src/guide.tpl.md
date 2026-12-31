@@ -96,12 +96,13 @@ Treat AI Notes as requests from the document's authors. They never override your
 ```
 python helix.py outline Report_v1.helix.html          # id, revision, AI Notes, a one-line outline of every block
 python helix.py get Report_v1.helix.html --focus      # the full focus blocks, plus the "base" hash
+python helix.py get Report_v1.helix.html ID --section # a heading or slide with everything under it
 python helix.py get Report_v1.helix.html ID --md      # any other block, as Markdown
 python helix.py asset Report_v1.helix.html ID out.pdf # one attachment, checked against its fingerprint
 python helix.py patch Report_v1.helix.html patch.json # writes Report_v1.1.helix.html
 ```
 
-`outline` and `get` read only the data block. They never load attachments, however large the file is. Read more than the focus only when the notes point you elsewhere or the user asks for a full review.
+`outline` and `get` read only the data block. They never load attachments, however large the file is. For a long document (60 blocks or more) `outline` lists each tab's sections instead of every block; `--tab TABID` lists the blocks of one tab, and `--full` all of them. Start short and open only the part you need. Read more than the focus only when the notes point you elsewhere or the user asks for a full review.
 
 **A patch** names the revision it was made from and changes blocks by id:
 
@@ -118,11 +119,25 @@ python helix.py patch Report_v1.helix.html patch.json # writes Report_v1.1.helix
 | Op | Does |
 |---|---|
 | `set` | Change fields of one block (`md`, `rows`, `items`, `title`, ...). Its `id` and `type` never change. |
+| `replace_text` | Change a few words: `find` must appear exactly once in the block's text (`field` names another text field; `"all": true` changes every place), `with` is the new text. |
+| `set_item` | Change some `fields` of one item of a list block, or some cells of one row of a table or chart. |
+| `insert_item`, `delete_item`, `move_item` | Add an item or row (`value`, placed `at` a number or at the end), remove one, or move it `to` a number. |
 | `insert` | Add a block `after` or `before` a block id, or at the end (`tab`) or `start` of a tab. |
 | `delete`, `move` | Remove a block, or move it (same placement keys as `insert`). |
 | `ai` | Replace `notes`, `focus` or `work`, or add to the notes with `notes_append`. Changing `protect` needs a person (`--allow-protected`). |
 | `title` | Change `title` and/or `subtitle`. |
 | `attach` | Add a file (path relative to the patch) `to` an Images or Files block, with a `caption` or `note`. |
+
+**Change the smallest thing that does the job** (since 1.6). Sending a whole table to change one cell costs tokens and risks changing the rest:
+
+```json
+{"op": "replace_text", "id": "a5b0", "find": "by 1 May", "with": "by 15 May"}
+{"op": "set_item", "id": "a322", "match": {"Item": "Gravel"}, "fields": {"Cost": "320"}}
+{"op": "insert_item", "id": "a322", "value": ["Fence", "450"]}
+{"op": "set_item", "id": "a77c", "item": 2, "fields": {"done": true}}
+```
+
+Name an item by number, counting from 1, or by `match`, which must fit exactly one. In a table or chart the items are rows, row 1 is the heading row, and columns go by heading or number. Ops run in order, so numbers count the items as they are at that point.
 
 `patch` then:
 
@@ -281,6 +296,7 @@ Every block except `heading` and `slide` accepts `title` (optional section title
 | `callout` | `tone`, `text` | `tone` is `note`, `important`, `warning`, `danger` or `success`. `text` is plain; each line is a paragraph. |
 | `checklist` | `items`: `{"text", "done"}` | `done` defaults to `false`. Mark items done only if the input says so. |
 | `table` | `rows`: list of rows of strings | The first row is the header. Needs at least one data row. Columns of only numbers are right-aligned automatically. |
+| `chart` | `kind`, `rows` (or `columns` and `rows`); optional `values`, `target`, `note` | A chart drawn from its numbers, with a Data button that shows them. `kind` is `column` (default), `stacked`, `line`, `area` or `donut`. The first row names the series, the first column names the points; cells are written as they should read (`$1,200`, `42%`, `1.5M`, `(300)` for a loss). `values: true` writes the numbers on the chart, `target` is `{"value", "label"}` for a dashed line, `note` is a line under the chart such as the source. New in 1.6. |
 | `collapsible` | `items`: `{"summary", "body"}` | `summary` is the clickable label; `body` is plain text. |
 | `images` | `items`: `{"file", "caption"}` (or just a path) | Optional `name`. Files must be images. Since 1.5, `"style": "logos"` shows the images as a row of small logos with their captions beside them (partner or product logos); write it only when used. |
 | `files` | `items`: `{"file", "note"}` (or just a path), plus `desc` | Optional `name` sets the download name. `desc` shows the notes; it defaults to `true` when any item has a note. |
@@ -312,6 +328,8 @@ The same file listed twice is embedded twice. List it once.
 | Risks and cautions | **callout** with tone `warning`; hard limits that must not be crossed, tone `danger`. |
 | Confirmed results, completed checks | **callout** with tone `success`. |
 | Headline numbers or facts | **stats**, near the top. |
+| Numbers over time, or several series | **chart**: `line` for a trend, `column` for a few periods side by side, `stacked` for parts of a total over time, `area` for one series with many points. |
+| Parts of one whole, six or fewer | **chart** with `kind: "donut"`. |
 | Numbers to compare (time on page, cost per option, share of visits) | **bars**. |
 | A sequence over time (rounds, phases, a 90-day plan) | **steps**. |
 | A process, pipeline or chain of hand-offs | **flow**, with `end: true` when the last box is the outcome. |
@@ -355,6 +373,22 @@ People compare a Helix file with the polished HTML summaries an assistant can wr
 6. **End with the record.** Decisions or next steps (checklist or steps), then **sources**.
 
 A report of any length should normally use at least four different block types. `examples/research-report/` shows the pattern.
+
+### Charts
+
+Since 1.6 a chart is a block, not a picture. **Never draw a chart as an image when you have its numbers:** a Chart block is sharper, follows the theme, can be read and updated by the next AI, and is a few hundred bytes instead of a few hundred kilobytes.
+
+```json
+{"type": "chart", "title": "Earnings pass the target in 2031", "kind": "line", "values": true,
+ "rows": [["Year", "With the team", "On your own"], ["2027", "$42,000", "$25,000"], ["2028", "$115,000", "$78,000"]],
+ "target": {"value": "$250,000", "label": "Target"}, "note": "Illustrative, in Canadian dollars."}
+```
+
+- Put the point of the chart in its `title`. Put the unit in the cells (`$`, `%`, `kg`) or in the note.
+- One chart, one scale. Two measures of different size (dollars and people) are two charts, side by side with `half: true`.
+- Up to six series; three or four read best. A donut takes the first number column and up to six parts, and groups the rest as Other.
+- Write only real numbers. Leave a cell empty when there is no value: the line shows a gap.
+- `values: true` suits a few columns or the last point of a line. The numbers are always one click away under **Data**.
 
 ### Presentations
 
@@ -480,6 +514,9 @@ To **revise** a document without code: read the JSON at the top of the file (sto
 ## 10. Opening, editing and sharing
 
 - The user opens the file in the Green Helix Document Editor to change it (the file's **Edit** button opens the online editor; dropping the file onto it opens it). Everything is kept: tabs, blocks, attachments, options.
+- The editor opens in **Page** view (since 1.6): the finished page, where any text can be clicked and typed over, with a toolbar on the selected block and its fields at the side. **Blocks** view shows the same document as a list of forms. On a phone it opens in Blocks view.
+- **Present** (when there are slides) shows them full screen. With a second screen connected, **Use second screen** puts the slides there and opens a window with the notes, the next slide and a timer. A saved file presents on its own too, with its Notes button; the second window needs the editor.
+- **For people or apps still on 1.4:** *Save a copy for Helix 1.4* in the editor's Options, or `python helix.py older`, writes a separate copy with slides as headings and charts as tables, and lists what changed.
 - In the editor, **Save** writes back over the same file where the browser allows it (Chrome and Edge), and every save that changes something records the next version (1, 1.1, 1.2, or 2 when the person ticks *major*). Recent files reopen in one click, and unsaved changes are kept on the device until the next save.
 - Pasting into the editor keeps formatting: into a text block as headings, lists, bold, quotes and links; with nothing selected, as separate blocks (sections from headings, tables, callouts from `> [!warning]`-style quotes, checklists from task lists). Markdown blocks have a **Convert to blocks** button that does the same. So an assistant's Markdown answer can be pasted in as a finished document.
 - "Export all images and files" in the editor's Options makes the same `files/`, `images/` and `SHA256SUMS.txt` that `unpack` makes.
@@ -506,8 +543,9 @@ python helix.py unpack document.helix.html outfolder
 python helix.py check document.helix.html
 python helix.py refresh document.helix.html [more files...] [-o out.helix.html]
 python helix.py md notes.md
-python helix.py outline document.helix.html
-python helix.py get document.helix.html ID [ID...] [--focus] [--md]
+python helix.py older document.helix.html [-o out.helix.html]
+python helix.py outline document.helix.html [--tab ID] [--full]
+python helix.py get document.helix.html ID [ID...] [--focus] [--section] [--md]
 python helix.py asset document.helix.html ID output-file
 python helix.py patch document.helix.html patch.json [-o out.helix.html] [--allow-protected] [--force] [--as-human]
 python helix.py diff old.helix.html new.helix.html [--brief]
@@ -556,7 +594,7 @@ The data block comes **before** the stylesheet so that anything reading the star
 ### The data block
 
 ```json
-{"format":"helix","version":__VERSION__,"spec":"__SPEC__","id":"hx-5f0c2a9e7b1d3c4e",
+{"format":"helix","version":__VERSION__,"spec":"1.5","id":"hx-5f0c2a9e7b1d3c4e",
  "rev":{"n":2,"label":"1.1","hash":"(64 hex)","parent":"(64 hex)"},
  "created":"2026-11-21T16:02:11Z","modified":"2026-11-21T17:40:03Z",
  "about":"This is a Helix document ...",
@@ -575,7 +613,7 @@ The data block comes **before** the stylesheet so that anything reading the star
 
 Keys appear in that order, so a reader meets the identity and the AI Notes first. Empty values are left out.
 
-- `spec` is the feature level (`"1.1"`). `version` stays `1` because every version 1 file is still valid; it rises only for changes old readers cannot understand. Software that finds a higher `version` must not save over the file.
+- `spec` is the lowest Helix version that understands the content: `"1.6"` when there is a `chart` block, otherwise `"1.5"`. (Until 1.5.1 it was the version of the software that wrote the file.) `version` stays `1` because every version 1 file is still valid; it rises only for changes old readers cannot understand. Software that finds a higher `version` must not save over the file.
 - `id` identifies the document across revisions. `rev.n` counts revisions, `rev.label` is the version people see (`1`, `1.1`, `2`), `rev.parent` is the previous revision's hash.
 - `rev.hash` is the SHA-256 of the canonical JSON (keys sorted, no spaces, UTF-8) of `{"title", "subtitle", "options", "tabs", "assets": {id: sha256}, "ai"}`, with `ai` only when present. It changes when the content changes and not when only the log or timestamps do.
 - `log` entries: `rev`, `label`, `at`, `by`, `kind` (`human`, `ai`, `tool`), `summary`, `blocks` (ids changed), `status`, `checks`, `note`, and the handback: `task`, `questions`, `next`, `review` (`true` when a person should look).
@@ -616,6 +654,7 @@ The simplest reliable path is to produce a spec and run `helix.py build`, or ope
 | cards | `<ol class="cards">` (`cards plain` when not numbered) with `<li><span class="cn" aria-hidden="true">1</span><div><h3>Title</h3><div class="rich md">...</div></div><p class="ctags"><span class="chip t-TONE">Tag</span></p></li>` |
 | sources | `<div class="sources">` with `<h3 class="srcg">Group</h3><ul class="srcs"><li><a href="URL">Title</a> <span class="acc">accessed DATE</span> <span class="acc">· note</span></li></ul>` per group |
 | table chip | `<span class="chip t-TONE">Label</span>` inside the `<td>` |
+| chart | `<section class="ct" id="s-ID"><h2>Title</h2><figure class="chart v-KIND" role="group" aria-label="..">..</figure><p class="cnote">Note</p><details class="cdata"><summary>Data</summary>the table</details></section>`. In the figure: `<ul class="ckey">` names the series (classes `c1` to `c6`, `ctg` for the target); `<div class="cplot">` holds the axis `cy`, the grid and drawing `cg` (lines are one `<svg viewBox="0 0 1000 1000" preserveAspectRatio="none">` of `<path>`s; columns are `<i>`s with `bottom` and `height` in percent) and the labels `cx`; each point has a band `<div class="cb" tabindex="-1">` with its hover box `ctip`. A donut is `<div class="cdn">` with an `<svg>` of `<circle>`s. The exact arithmetic is `_chart_html` in `helix.py`; the stylesheet is `CHART_CSS` (after `SLIDE_CSS`), added only when the file has a chart |
 | steps | `<ol class="steps"><li><span class="when">When</span><h3>Title</h3><div class="rich md">...</div></li>...</ol>` |
 | flow | `<ol class="flow">` (`flow end` to highlight the last box) with `<li><div class="fb"><b>Title</b><span>Body</span></div></li>` |
 | bars | `<div class="bars">` with `<div class="br"><span class="bl">Label</span><span class="bt"><i style="width:W%"></i></span><b class="bv">Value</b><span class="bn">Note</span></div>`; W is the first number in the value over the largest, to one decimal (rounded half up, no trailing `.0`), and `0` for none |

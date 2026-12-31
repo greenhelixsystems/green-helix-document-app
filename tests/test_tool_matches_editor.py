@@ -38,7 +38,7 @@ def mkspec(rng):
              "<span>s</span> <em>e</em> <strong>s</strong>", "<p></p><p> </p>", "<ol><li>1<ol><li>n</li></ol></li></ol>", "line<br><br>two", "<p>a</p>b<p>c</p>"]
     def txt(): return rng.choice(["", "Plain", " Spaced ", "Two\n\nparas", "A & B < C", "é😀"])
     def block(tabfiles):
-        t = rng.choice(["heading", "text", "markdown", "table", "collapsible", "checklist", "callout", "files", "images", "text", "markdown", "stats", "cards", "sources", "steps", "flow", "bars", "compare", "copy", "quote", "slide", "slide"])
+        t = rng.choice(["heading", "text", "markdown", "table", "collapsible", "checklist", "callout", "files", "images", "text", "markdown", "stats", "cards", "sources", "steps", "flow", "bars", "compare", "copy", "chart", "chart", "quote", "slide", "slide"])
         b = {"type": t}
         if t == "heading": b["text"] = rng.choice(["Group", "", " Sp "]); return b
         if t == "slide":
@@ -55,6 +55,17 @@ def mkspec(rng):
         elif t == "markdown": b["md"] = mdtxt()
         elif t == "table":
             w = rng.randint(1, 4); b["rows"] = [[rng.choice(["", "x", "12", "$3,400", "-7%", "a|b", "é", "[[Built|good]]", " [[Planned]] ", "[[x|loud]]", "[[a]b]]", "[[ |bad]]"]) for _ in range(rng.randint(1, w))] for _ in range(rng.randint(0, 5))]
+        elif t == "chart":
+            pre, suf = rng.choice([("", ""), ("$", ""), ("", "%"), ("", " kg"), ("CA$", ""), ("\u20ac", ""), ("", "K"), ("$", "M")])
+            def cell():
+                if rng.random() < .08: return rng.choice(["", "n/a", " ", 5, 12.5, None, "($1,200)", "-$3", "\u22127", "1.5k", "7B", ".5", "1,234,567.891", "9" * 20, "0", "[[4|good]]", "3 km", "1-2", "2026-11-21"])
+                v = rng.choice([lambda: rng.randint(0, 9), lambda: rng.randint(0, 5000), lambda: round(rng.uniform(-50, 120), 2), lambda: rng.randint(95, 107), lambda: rng.randint(0, 9000000), lambda: round(rng.random(), 5)])()
+                return ("-" if v < 0 else "") + pre + rng.choice(["{:,}", "{}"]).format(abs(v)) + suf
+            w = rng.choice([1, 2, 2, 3, 4, 8]); b["kind"] = rng.choice(["column", "stacked", "line", "area", "donut", "bogus", "constructor"])
+            b["rows"] = [[rng.choice(["", "Month", "S & <1>", " Sales ", "é😀"]) for _ in range(w)]] + [[rng.choice(["", "Jan", "A long label here", "x<y", str(k)])] + [cell() for _ in range(w - 1)] for k in range(rng.choice([0, 1, 2, 5, 8, 9, 14, 45]))]
+            if rng.random() < .4: b["values"] = rng.choice([True, False, 1])
+            if rng.random() < .3: b["target"] = rng.choice([{"value": "$250"}, {"value": 40, "label": "Goal & more"}, {"label": "x"}, "z", {"value": "n/a"}])
+            if rng.random() < .3: b["note"] = rng.choice(["", "Source: <us>", 7, " "])
         elif t == "collapsible": b["items"] = [{"summary": rng.choice(["", "Q?", "Q & A"]), "body": rng.choice(["", "A.", "A\n\nB"])} for _ in range(rng.randint(0, 3))]
         elif t == "checklist": b["items"] = [{"text": rng.choice(["", "Do", " Do too "]), "done": rng.random() < .5} for _ in range(rng.randint(0, 4))]
         elif t == "callout": b["tone"] = rng.choice(["note", "important", "warning", "danger", "success", "bogus", "constructor"]); b["text"] = txt()
@@ -135,7 +146,7 @@ with sync_playwright() as p:
             if c == "b": return srng.choice([True, False])
             return None if c == "z" or not ids else srng.choice(ids)
         for _ in range(srng.randint(0, 2)):
-            u = {"id": "a" + "".join(srng.choice("abc123") for _ in range(12)), "type": srng.choice(["hologram", "chart", "x<y", "constructor", " "])}
+            u = {"id": "a" + "".join(srng.choice("abc123") for _ in range(12)), "type": srng.choice(["hologram", "gantt", "x<y", "constructor", " "])}
             if srng.random() < .8: u["title"] = srng.choice(["", "New <part>", " T ", 7, None])
             if srng.random() < .3: u["half"] = srng.choice([True, False, 1, 0, "", "x"])
             for _j in range(srng.randint(0, 4)): u[srng.choice(["data", "by", "9", "1", "opts", "z"])] = val(3)

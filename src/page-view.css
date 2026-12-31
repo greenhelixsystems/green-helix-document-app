@@ -1,0 +1,45 @@
+/* Page view: the finished page while it is being edited. Goes into the page's shadow root, after the page's own styles. */
+main{max-width:1000px!important;padding:34px 40px 140px!important;margin:0 auto!important;width:100%}
+:host(.hx-no-present) main{max-width:none!important}
+.toc,.hxbar,.hxprog{display:none!important}
+section,h2.group,.sf,.top .ht{cursor:text}
+.pgb{position:relative}
+.pgb:hover{outline:1.5px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:4px;border-radius:20px}
+.pgsel{outline:2px solid var(--accent)!important;outline-offset:4px;border-radius:20px}
+[contenteditable]{outline:0;border-radius:6px;transition:background .12s}
+[contenteditable]:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+[contenteditable]:focus{background:color-mix(in srgb,var(--accent) 16%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent)}
+.pgi{outline:1.5px dashed var(--accent);outline-offset:3px;border-radius:14px}
+.pgph{display:none!important}
+.pgsel .pgph{display:block!important}
+.pgph:empty::before,.pgtitle:empty::before{content:attr(data-ph);opacity:.5}
+.pgph:empty::before{font-weight:400}
+.pgtitle{min-height:1.1em}
+.pgpre{white-space:pre-wrap}
+.sl.pgsel .pgb:not(.pgsel) .pgph{display:none!important}
+.pgempty{border:2px dashed var(--line2);background:none!important;box-shadow:none!important;color:var(--muted);text-align:center}
+.tabbar{margin:0 0 58px}
+.tabbar label.on{color:var(--strong);background:var(--card);box-shadow:inset 0 3px 0 var(--accent),inset 1px 0 0 var(--line2),inset -1px 0 0 var(--line2)}
+.pgadd{position:relative;height:0;z-index:4;margin:0!important}
+.pgadd button{position:absolute;left:50%;top:-25px;transform:translateX(-50%);font:600 13px/1 var(--font);padding:7px 14px;border-radius:999px;border:0;cursor:pointer;background:var(--accent);color:var(--accent-ink);opacity:0;transition:opacity .12s;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.pgadd::before{content:"";position:absolute;left:0;right:0;top:-22px;height:26px}
+.pgadd:hover button,.pgadd button:focus-visible{opacity:1}
+.pgadd:hover::after{content:"";position:absolute;left:0;right:0;top:-10px;height:2px;background:var(--accent)}
+.pgadd.last button{opacity:.9;top:4px}.pgadd.last::before{top:0;height:44px}.pgadd.last:hover::after{display:none}
+.pgbt{cursor:ew-resize;overflow:visible!important}
+.pgbt i{position:relative}
+.pgbt i::after{content:"";position:absolute;right:-7px;top:50%;width:14px;height:22px;transform:translateY(-50%);border-radius:7px;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.45);opacity:0}
+.pgb:hover .pgbt i::after,.pgsel .pgbt i::after{opacity:1}
+.checks>li{cursor:pointer}.checks>li [contenteditable]{cursor:text}
+.zoom summary{cursor:default!important}
+details>summary{user-select:text}
+.pgdrop{height:4px;border-radius:2px;background:var(--accent);margin:8px 0}
+.pgdrag{opacity:.35}.filedrop{outline:3px dashed var(--accent)!important;outline-offset:4px}
+.chart .ctip{display:none!important}.pgsel .cb:hover .ctip{display:grid!important}
+/* slides: one under the other, each with its number */
+.sl{height:auto!important;padding:0 0 38px!important;display:block!important;position:relative;width:calc(var(--u)*100);margin:0 auto}
+.sbar,.sread{display:none!important}
+.sf{cursor:default}
+.sl.pgsel{outline:0!important}.sl.pgsel .sf{outline:3px solid var(--accent);outline-offset:3px}
+.sl::before{content:attr(data-n);display:block;font:600 12.5px/1 var(--font);color:var(--muted);margin:0 0 9px 4px}
+@media (max-width:899px){main{padding:20px 16px 180px!important}.pgadd button{opacity:.55}}

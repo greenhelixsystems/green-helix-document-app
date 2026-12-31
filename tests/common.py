@@ -40,7 +40,28 @@ def make_inputs():
 make_inputs()
 
 
-def launch(p):
+def launch(p, view="blocks"):
+    """Start Chromium. Since 1.6 the editor opens in Page view; most suites test the forms, so they ask for Blocks view.
+    view="page" (or None, for a first visit) leaves that to the test."""
+    b = _launch(p)
+    if view:
+        first = "try{if(!localStorage.getItem('hx-view'))localStorage.setItem('hx-view','%s')}catch(e){}" % view
+        new_page, new_context = b.new_page, b.new_context
+
+        def page(**k):
+            pg = new_page(**k)
+            pg.add_init_script(first)
+            return pg
+
+        def context(**k):
+            c = new_context(**k)
+            c.add_init_script(first)
+            return c
+        b.new_page, b.new_context = page, context
+    return b
+
+
+def _launch(p):
     """Start Chromium. Set HELIX_CHROME to a browser binary to use your own; otherwise Playwright's Chromium, then Chrome."""
     exe = os.environ.get("HELIX_CHROME")
     if exe:

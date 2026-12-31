@@ -227,7 +227,7 @@ html.embed :is(.scroll,#blocks,.erow,.block,.rich){min-width:0;max-width:100%}ht
 .pki:hover{border-color:var(--accent)}
 .pki b{font-size:14px}
 .pki span{font-size:12.5px;font-weight:400;color:var(--muted);line-height:1.4}
-</style>
+__PAGE_CSS__</style>
 </head>
 <body>
 <header class="bar">
@@ -242,7 +242,9 @@ html.embed :is(.scroll,#blocks,.erow,.block,.rich){min-width:0;max-width:100%}ht
 <div class="actions">
 <button type="button" id="btn-undo" disabled>Undo</button>
 <button type="button" id="btn-redo" disabled>Redo</button>
+<div class="seg view" id="view-seg" role="group" aria-label="Editing view"><button type="button" data-view="page" aria-pressed="false" title="Edit on the finished page">Page</button><button type="button" data-view="blocks" aria-pressed="false" title="Edit as a list of blocks">Blocks</button></div>
 <button type="button" id="btn-preview" aria-pressed="false">Preview</button>
+<button type="button" id="btn-present" hidden title="Show the slides full screen">Present</button>
 <div class="seg" id="theme-seg" role="group" aria-label="Document theme" title="The document's colour theme. Readers can still switch it in the finished file."></div>
 <button type="button" id="btn-options" aria-expanded="false" aria-controls="options">Options</button>
 </div>
@@ -299,11 +301,17 @@ html.embed :is(.scroll,#blocks,.erow,.block,.rich){min-width:0;max-width:100%}ht
 </div>
 <label class="opt"><input type="checkbox" id="opt-shrink" checked> Shrink large images when adding them (longest side 1600 px)</label>
 <div class="toolrow"><button type="button" id="btn-zip">Export all images and files (.zip)</button>
-<button type="button" id="btn-print">Print or save as PDF</button></div>
+<button type="button" id="btn-print">Print or save as PDF</button>
+<button type="button" id="btn-older" title="For people or apps that have not updated">Save a copy for Helix 1.4</button></div>
 </div>
 <div id="draftbar" role="status" hidden><span id="draft-text"></span><button type="button" id="draft-restore" class="primary">Restore</button><button type="button" id="draft-discard" class="quiet">Discard</button></div>
 <div id="notice" role="status" aria-live="polite"></div>
 </header>
+<div id="pgwrap"><div id="pgs" tabindex="-1"><div id="pgi"><div id="pgc" role="region" aria-label="Page"></div><div id="pgbar" role="toolbar" aria-label="Selected block" hidden></div></div></div>
+<aside id="pgside" aria-label="Side panel"><div id="pgblk" hidden></div><div id="pgdoc"><h2>Document</h2>
+<details><summary>How to edit on the page</summary><ul class="pgtips"><li>Click any text and type.</li><li>Select a block for its toolbar and its fields here.</li><li>Point between two blocks for “+ Add here”.</li><li>Drag the dots to move a block, or the end of a bar to change its value.</li><li>Tab moves to the next piece of text. Delete removes the selected block.</li><li>Drop pictures and files where you want them.</li></ul></details>
+</div></aside><button type="button" id="pgpanel">Panel</button></div>
+<div id="show" hidden role="dialog" aria-label="Presentation"><div id="showmsg" role="status"></div></div>
 <main>
 <input type="text" id="doc-title" class="title" placeholder="Document title" aria-label="Document title">
 <input type="text" id="doc-sub" class="subtitle" placeholder="Short description (optional)" aria-label="Short description">
@@ -361,20 +369,22 @@ var ACCENTS={green:['Green','#4B8747','#fff','#8fcf8a','#10240f','#3d7039'],gold
   crimson:['Crimson','#B01E33','#fff','#f08a98','#3a0a12','#B01E33'],plum:['Plum','#6b3fa0','#fff','#c3a6ee','#24143a','#6b3fa0'],
   slate:['Slate','#44505c','#fff','#b4c0cc','#161c22','#44505c']};
 var DUP_ICON='<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5.5" y="5.5" width="8.5" height="8.5" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>';
-var LABEL={heading:'Heading',text:'Text',markdown:'Markdown',images:'Images',table:'Table',collapsible:'Collapsible',checklist:'Checklist',callout:'Callout',files:'Files',stats:'Stat tiles',cards:'Cards',sources:'Sources',steps:'Steps',flow:'Process flow',bars:'Bar comparison',compare:'Compare columns',copy:'Copy-ready text',quote:'Quote',slide:'Slide'};
+var LABEL={heading:'Heading',text:'Text',markdown:'Markdown',images:'Images',table:'Table',chart:'Chart',collapsible:'Collapsible',checklist:'Checklist',callout:'Callout',files:'Files',stats:'Stat tiles',cards:'Cards',sources:'Sources',steps:'Steps',flow:'Process flow',bars:'Bar comparison',compare:'Compare columns',copy:'Copy-ready text',quote:'Quote',slide:'Slide'};
 var LAYOUTS={content:'Content',title:'Title',section:'Section divider',media:'Image beside text',image:'Large image',split:'Two columns',statement:'Big statement'};
 var STATUS={draft:'Draft',review:'For review',final:'Final'};
 var TONES={note:'Note',important:'Important',warning:'Warning',danger:'Danger',success:'Success'};
 var CHIP={neutral:'Neutral',good:'Good',caution:'Caution',bad:'Bad'};
 var THEMES={green:'Green',dark:'Dark',light:'White'};
 var EDIT_URL='https://greenhelixsystems.github.io/green-helix-document-app/#edit';
-var SPEC='1.5';
+var SPEC='1.6';
+var CHARTS={column:'Column',stacked:'Stacked column',line:'Line',area:'Area',donut:'Donut'};
 var ICON_MAX=102400;
 var WORK={assigned:'Assigned',started:'Started',submitted:'Submitted',validated:'Checks reported',reviewed:'Review reported',approved:'Approval reported',blocked:'Blocked',changes:'Changes requested'};
 var KINDS={human:'person',ai:'AI',tool:'tool'};
 var DOC_CSS=__DOC_CSS__;
 var DOC_FONT=__DOC_FONT__;
 var SLIDE_CSS=__SLIDE_CSS__;
+var CHART_CSS=__CHART_CSS__;
 var DOC_CSP="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'";
 
 var mdTarget=null, lastBad=[], doc, assets, meta, sess, dirty=false, fileHandle=null, fileName='', dragId=null, pickTarget=null, noticeTimer=0;
@@ -651,19 +661,20 @@ function mdRender(src){
 }
 
 /* ---------- pasted spreadsheet cells ---------- */
-function parseGrid(text){
+function parseGrid(text,sep){
+  sep=sep||'\t';
   var s=str(text).replace(/\r\n?/g,'\n').replace(/\n+$/,''),n=s.length,rows=[],row=[],cell='',i=0,c,j,v,ok;
   while(i<n){
     c=s.charAt(i);
     if(c==='"'&&cell===''){
       j=i+1;v='';ok=false;
       while(j<n){
-        if(s.charAt(j)==='"'){if(s.charAt(j+1)==='"'){v+='"';j+=2;continue;}ok=j+1>=n||s.charAt(j+1)==='\t'||s.charAt(j+1)==='\n';break;}
+        if(s.charAt(j)==='"'){if(s.charAt(j+1)==='"'){v+='"';j+=2;continue;}ok=j+1>=n||s.charAt(j+1)===sep||s.charAt(j+1)==='\n';break;}
         v+=s.charAt(j);j++;
       }
       if(ok){cell=v;i=j+1;if(i>=n)break;c=s.charAt(i);}
     }
-    if(c==='\t'){row.push(cell);cell='';i++;continue;}
+    if(c===sep){row.push(cell);cell='';i++;continue;}
     if(c==='\n'){row.push(cell);rows.push(row);row=[];cell='';i++;continue;}
     cell+=c;i++;
   }
@@ -676,7 +687,7 @@ function isGrid(t){return /[\t\n]/.test(t.replace(/\r\n?/g,'\n').replace(/\n+$/,
 function plural(n,w){return n+' '+w+(n===1?'':'s');}
 function gridPaste(b,r,c,e){
   var t=clipText(e);if(!isGrid(t))return;
-  e.preventDefault();
+  e.preventDefault();if(b.type==='chart'&&r===0&&c===0){chartFill(b,t);return;}
   var g=parseGrid(t),cut=false;
   if(g.length>MAXROWS){g=g.slice(0,MAXROWS);cut=true;}
   if(g[0].length>MAXCOLS){g=g.map(function(x){return x.slice(0,MAXCOLS);});cut=true;}
@@ -690,6 +701,24 @@ function gridPaste(b,r,c,e){
   }
   touch();render();
   notice('Pasted '+plural(g.length,'row')+' by '+plural(g[0].length,'column')+(cut?'. The table limit is '+MAXROWS+' rows by '+MAXCOLS+' columns, so the rest was left out.':'.'),cut?'bad':'good');
+}
+/* 1.6: numbers pasted or opened into a chart. They replace what was there; names for the series are added when the first row has none. */
+function gridSep(t){
+  if(/\t/.test(t))return '\t';var l=t.replace(/\r\n?/g,'\n').split('\n').filter(function(x){return x.trim();}),one=l[0]||'',s=one.indexOf(';')>=0&&one.indexOf(',')<0?';':',';
+  return l.every(function(x){return x.indexOf(s)>=0;})&&!l.every(function(x){return /^[^0-9,]*\d{1,3}(,\d{3})+(\.\d+)?\D*$/.test(x);})?s:'\t';
+}
+function chartFill(b,t){
+  var g=parseGrid(str(t),gridSep(str(t))),cut=g.length>MAXROWS||g[0].length>MAXCOLS,data;
+  if(g[0].length<2){data=ctNum(g[0][0])!==null;g=(data?[['','Series 1']]:[['',g.shift()[0]]]).concat(g.map(function(r,i){return [String(i+1),r[0]];}));}
+  else{var f=g[0].slice(1),full=f.filter(function(x){return x.trim();});
+    if(g[0][0].trim()&&full.length&&full.every(function(x){return ctNum(x)!==null;})&&!full.every(function(x){return /^\d{4}$/.test(x.trim());}))g.unshift([''].concat(f.map(function(x,i){return 'Series '+(i+1);})));}
+  g=g.slice(0,MAXROWS).map(function(r){return r.slice(0,MAXCOLS);});if(g.length<2)g.push(g[0].map(function(){return '';}));b.rows=g;touch();render();
+  notice('The chart now uses '+plural(g.length-1,'row')+' of numbers in '+plural(g[0].length-1,'series').replace('seriess','series')+(cut?'. The limit is '+MAXROWS+' rows by '+MAXCOLS+' columns, so the rest was left out.':g[0].length>7?'. A chart draws the first six series; the Data button shows them all.':'.'),cut?'bad':'good');
+}
+function swapType(b,type){
+  var i=B().indexOf(b),n={id:b.id,type:type,title:b.title,half:b.half};if(i<0)return;if(type==='chart')n.kind='column';
+  n.rows=type==='chart'?b.rows.map(function(r){r=r.map(function(x){return x.replace(/^\s*\[\[([^\]|]+)(?:\|\w+)?\]\]\s*$/,'$1');});return r.length<2?r.concat(''):r;}):b.rows;
+  B().splice(i,1,n);touch();render();
 }
 function isTextFile(f){return /^text\//.test(f.type)||/\.(md|markdown|txt|json|csv|tsv|py|js|ts|css|xml|ya?ml|sql|sh|log)$/i.test(f.name||'');}
 function loadTextFiles(block,list){
@@ -849,8 +878,20 @@ function dropFiles(b,tab){
 function unknownHtml(b){
   var t=bTitle(b);
   return '<section class="unk" id="s-'+b.id+'">'+(t?'<h2>'+esc(t)+'</h2>':'')+'<p>This part was made with a newer version of Helix (block type \u201c'+esc(b.type)+'\u201d). It is kept in this file, and a newer editor can show it.</p>'
-    +carried(b).map(function(id){var a=assets.get(id);return '<p><a class="dl" id="asset-'+id+'" download="'+esc(a.name)+'" href="data:'+a.type+';base64,'+a.b64+'">Download '+esc(a.name)+'</a></p>';}).join('')+'</section>';
+    +carried(b).map(function(id){var a=assets.get(id);return '<p><a class="dl" id="asset-'+id+'" download="'+esc(a.name)+'" href="'+assetUrl(id,a)+'">Download '+esc(a.name)+'</a></p>';}).join('')+'</section>';
 }
+/* the feature level a reader needs for this content: 1.5, or 1.6 when there is a chart */
+function specOf(){return meta.as?meta.as:meta.spec&&unknownBlocks(doc).length?meta.spec:hasChart()?SPEC:'1.5';}
+function hasChart(){return doc.tabs.some(function(t){return t.blocks.some(function(b){return b.type==='chart';});});}
+/* rows of a chart, all the same length */
+function gridOf(s,none){
+  var rows=Array.isArray(s.rows)?s.rows.slice():[];if(Array.isArray(s.columns))rows.unshift(s.columns);
+  rows=rows.filter(Array.isArray);var w=rows.reduce(function(a,r){return Math.max(a,r.length);},none[0].length);
+  rows=rows.map(function(r){var o=[];for(var k=0;k<w;k++)o.push(str(r[k]));return o;});
+  if(!rows.length)rows=none;if(rows.length<2)rows.push(rows[0].map(function(){return '';}));return rows;
+}
+/* the address of a stored file on the page: the file itself in a saved document, a short one while editing on the page */
+function assetUrl(id,a){return PGIMG?PGIMG(id,a):'data:'+a.type+';base64,'+a.b64;}
 function drawBlock(b){return known(b)?OUT[b.type](b):unknownHtml(b);}
 function nameOf(id){
   var out=null;
@@ -934,9 +975,12 @@ function commit(){
   if(hist.length>100)hist.shift();
   hpos=hist.length-1;histButtons();
 }
-function resetHistory(){clearTimeout(htimer);htimer=0;hist=[];hpos=-1;commit();}
+function resetHistory(){if(PG){PG.sel=null;PG.scroll.scrollTop=0;}clearTimeout(htimer);htimer=0;hist=[];hpos=-1;commit();}
 function histButtons(){$('btn-undo').disabled=hpos<=0&&!htimer;$('btn-redo').disabled=hpos>=hist.length-1;}
-function touch(){dirty=true;meter();clearTimeout(htimer);htimer=setTimeout(commit,450);histButtons();scheduleDraft();if(EMBED){renderMetaSum();embedReply('modified',{dirty:true});}}
+var meterCost=0,meterTimer=0;
+/* in a very long document counting the words takes a moment, so it waits for a pause in the typing */
+function meterSoon(){if(meterCost<8){var t=performance.now();meter();meterCost=performance.now()-t;return;}clearTimeout(meterTimer);meterTimer=setTimeout(function(){var t=performance.now();meter();meterCost=performance.now()-t;},400);}
+function touch(){pgTouched();dirty=true;meterSoon();clearTimeout(htimer);htimer=setTimeout(commit,450);histButtons();scheduleDraft();if(EMBED){renderMetaSum();embedReply('modified',{dirty:true});}}
 function restore(){
   var s=hist[hpos],old=doc,k=-1;doc=JSON.parse(s.j);assets=new Map(s.a);dirty=true;insertAt=null;
   doc.tabs.forEach(function(t,i){
@@ -971,7 +1015,7 @@ function setPreview(on){
   previewing=on;document.body.classList.toggle('previewing',on);
   var fr=$('preview'),bt=$('btn-preview');fr.hidden=!on;
   bt.setAttribute('aria-pressed',on?'true':'false');bt.textContent=on?'Back to editing':'Preview';
-  if(on){fr.srcdoc=buildDocument();window.scrollTo(0,0);}else fr.removeAttribute('srcdoc');
+  if(on){fr.srcdoc=buildDocument();window.scrollTo(0,0);}else{fr.removeAttribute('srcdoc');if(pageView()){pgPaint();pgInspect();}}
 }
 /* In the preview, a link like href="#t-id" would resolve against the editor's own address and load the editor
    inside the frame, which browsers block (issue #2). Keep in-page links inside the preview instead. */
@@ -1010,6 +1054,7 @@ function newBlock(type){
     if(type==='files'){b.desc=false;b.notes={};}
     if(type==='callout'){b.tone='note';b.text='';}
     if(type==='table')b.rows=[['Column 1','Column 2','Column 3'],['','',''],['','','']];
+    if(type==='chart'){b.kind='column';b.rows=[['Month','Series 1','Series 2'],['','',''],['','',''],['','','']];}
     if(type==='collapsible')b.items=[{summary:'',body:''}];
     if(type==='checklist')b.items=[{text:'',done:false}];
     if(type==='stats')b.items=[{value:'',label:'',note:''},{value:'',label:'',note:''},{value:'',label:'',note:''}];
@@ -1069,13 +1114,14 @@ function addFiles(block,list){
     else if(st.n)notice('Shrunk '+st.n+' large image'+(st.n>1?'s':'')+', saving '+fmt(st.saved)+'.','good');
   }).catch(function(){notice('One of those files could not be read.','bad');});
 }
-function dropLoose(list){
+function dropLoose(list,at){
   var files=Array.prototype.slice.call(list||[]);if(!files.length)return;
   var imgs=files.filter(function(f){return /^image\//.test(f.type);});
   var rest=files.filter(function(f){return !/^image\//.test(f.type);});
   var jobs=[];
-  if(imgs.length){var bi=newBlock('images');B().push(bi);jobs.push(addFiles(bi,imgs));}
-  if(rest.length){var bf=newBlock('files');B().push(bf);jobs.push(addFiles(bf,rest));}
+  if(at==null)at=B().length;
+  if(imgs.length){var bi=newBlock('images');B().splice(at++,0,bi);jobs.push(addFiles(bi,imgs));}
+  if(rest.length){var bf=newBlock('files');B().splice(at,0,bf);jobs.push(addFiles(bf,rest));}
   return Promise.all(jobs);
 }
 
@@ -1156,17 +1202,18 @@ function render(){
   renderTabs();
   var box=$('blocks');box.textContent='';
   if(insertAt!=null&&insertAt>=B().length)insertAt=null;
-  B().forEach(function(b,i){box.append(inserter(i),blockEl(b,i));});
-  meter();renderMeta();
+  if(!pageView())B().forEach(function(b,i){box.append(inserter(i),blockEl(b,i));});
+  $('btn-present').hidden=!!EMBED||!slideList();
+  meter();renderMeta();if(pageView()){pgPaint();pgInspect();}
 }
 function inserter(i){
   return h('div',{class:'ins'},h('button',{type:'button',class:'plus','aria-label':'Insert a block here',title:'Insert a block here',onclick:function(e){openPicker(i,e.currentTarget);}},'+'));
 }
-var CATS=[['Text',['text','markdown','quote','copy','callout']],['Media',['images','files']],['Data',['table','stats','bars','checklist']],
+var CATS=[['Text',['text','markdown','quote','copy','callout']],['Media',['images','files']],['Data',['table','chart','stats','bars','checklist']],
   ['Layout',['heading','cards','steps','flow','compare','collapsible']],['Presentation',['slide']],['Reference',['sources']]];
 var DESC={text:'Writing with headings, bold, lists and links',markdown:'Write or paste Markdown',quote:'A highlighted quotation and its source',copy:'Text readers select in one click to copy',
   callout:'A coloured note, warning or tip',images:'Pictures that enlarge on click',files:'Attach any files for download',table:'Rows and columns; paste cells from Excel',
-  stats:'Big numbers shown as tiles',bars:'Compare values as horizontal bars',checklist:'Items marked done or not done',heading:'A large heading that groups the sections after it',
+  chart:'Columns, lines, an area or a donut from your numbers',stats:'Big numbers shown as tiles',bars:'Compare values as horizontal bars',checklist:'Items marked done or not done',heading:'A large heading that groups the sections after it',
   cards:'Options, findings or recommendations',steps:'A timeline or sequence of steps',flow:'Boxes joined by arrows',compare:'Side-by-side columns, such as Do and Don\u2019t',
   collapsible:'Questions and answers that open on click',sources:'References with links and dates',
   slide:'Starts a new slide, with its layout and speaker notes'};
@@ -1188,8 +1235,9 @@ function fillPicker(){
 }
 function addBlock(type,index){
   var b=newBlock(type);
+  if(pageView()&&PG_SEED[type]){var sd=JSON.parse(JSON.stringify(PG_SEED[type]));Object.keys(sd).forEach(function(k){b[k]=sd[k];});}
   if(index==null)B().push(b);else B().splice(index,0,b);
-  touch();render();
+  touch();render();if(pageView()){pgFocus(b);return;}
   var card=document.querySelector('[data-id="'+b.id+'"]');
   if(card){card.scrollIntoView({block:'center'});var f=card.querySelector('.bhead input');if(f)f.focus();}
 }
@@ -1483,8 +1531,24 @@ var BODY={
     return h('div',null,h('div',{class:'rowbtns',style:'margin-bottom:8px'},h('label',{class:'opt small'},'Type',sel)),
       h('textarea',{placeholder:'The point you want people to notice','aria-label':'Callout text',value:b.text,oninput:function(e){b.text=e.target.value;touch();}}));
   },
+  chart:function(b){
+    var wrap=h('div'),tg=b.target||{value:'',label:''};
+    if(!pageView()){ /* Blocks view shows the chart above its numbers, and draws it again as they change */
+      var pv=h('div',{class:'chartpv'}),r=pv.attachShadow({mode:'open'}),st=document.createElement('style'),m=document.createElement('main');st.textContent=embedCss()+':host{display:block;background:none!important;border-radius:14px;min-height:0!important}main{padding:0!important;max-width:none!important}section{margin:0!important;padding:18px 20px!important}';
+      var draw=function(){pv.setAttribute('data-theme',EMBED?EMBED.theme:has(THEMES,doc.options.theme)?doc.options.theme:'green');m.innerHTML=OUT.chart(Object.assign({},b,{title:''}))||'<section>The chart appears here once there are numbers below.</section>';};
+      r.append(st,m);draw();wrap.append(pv);wrap.addEventListener('input',draw);}
+    wrap.append(h('div',{class:'kinds',role:'group','aria-label':'Kind of chart'},Object.keys(CHARTS).map(function(k){return h('button',{type:'button',class:'mini','aria-pressed':b.kind===k?'true':'false',onclick:function(){b.kind=k;touch();render();}},CHARTS[k]);})));
+    var nb=h('input',{type:'checkbox',onchange:function(e){if(e.target.checked)b.values=true;else delete b.values;touch();render();}});nb.checked=b.values===true;
+    function aim(){if(tg.value.trim())b.target={value:tg.value,label:tg.label};else delete b.target;touch();}
+    if(b.kind!=='donut')wrap.append(h('div',{class:'chartopts'},h('label',{class:'opt small'},nb,b.kind==='line'||b.kind==='area'?'Show the last number of each line':'Show the numbers on the chart'),
+      h('input',{type:'text',value:tg.value,placeholder:'Target line, for example $250,000','aria-label':'Target value',oninput:function(e){tg.value=e.target.value;aim();}}),
+      h('input',{type:'text',value:tg.label,placeholder:'Its name (Target)','aria-label':'Target name',oninput:function(e){tg.label=e.target.value;aim();}})));
+    wrap.append(BODY.table(b));
+    wrap.append(h('input',{type:'text',value:str(b.note),placeholder:'Note under the chart, such as the source (optional)','aria-label':'Note under the chart',style:'margin-top:10px',oninput:function(e){if(e.target.value.trim())b.note=e.target.value;else delete b.note;touch();}}));
+    return wrap;
+  },
   table:function(b){
-    var t=h('table',{class:'grid'}),cols=b.rows[0].length;
+    var t=h('table',{class:'grid'}),cols=b.rows[0].length,ch=b.type==='chart';
     function again(){touch();render();}
     b.rows.forEach(function(row,r){
       var tr=h('tr');
@@ -1500,13 +1564,17 @@ var BODY={
     var foot=h('tr');
     b.rows[0].forEach(function(_,c){
       foot.append(h('td',{class:'x'},h('button',{type:'button',class:'icon quiet','aria-label':'Delete column '+(c+1),title:'Delete this column',
-        disabled:cols<=1,onclick:function(){b.rows.forEach(function(r){r.splice(c,1);});again();}},'✕')));
+        disabled:cols<=(ch?2:1),onclick:function(){b.rows.forEach(function(r){r.splice(c,1);});again();}},'✕')));
     });
     t.append(foot);
     return h('div',null,h('div',{class:'scroll'},t),h('div',{class:'rowbtns'},
       h('button',{type:'button',onclick:function(){b.rows.push(b.rows[0].map(function(){return '';}));again();}},'Add row'),
-      h('button',{type:'button',disabled:cols>=MAXCOLS,onclick:function(){b.rows.forEach(function(r,i){r.push(i===0?'Column '+(cols+1):'');});again();}},'Add column'),
-      h('span',{class:'hint',text:'Copy cells from Excel and paste them into the top left cell. Type [[Done|good]] in a cell for a coloured label (good, caution, bad).'})));
+      h('button',{type:'button',disabled:cols>=MAXCOLS,onclick:function(){b.rows.forEach(function(r,i){r.push(i===0?(ch?'Series '+cols:'Column '+(cols+1)):'');});again();}},ch?'Add series':'Add column'),
+      ch?h('button',{type:'button',title:'Turn rows into series and series into rows',disabled:b.rows.length>MAXCOLS,onclick:function(){b.rows=b.rows[0].map(function(_,c){return b.rows.map(function(r){return r[c];});});if(b.rows.length<2)b.rows.push(b.rows[0].map(function(){return '';}));again();}},'Swap rows and series'):null,
+      ch?h('button',{type:'button',onclick:function(){var i=h('input',{type:'file',accept:'.csv,.tsv,.txt,text/csv,text/plain'});i.addEventListener('change',function(){var f=i.files[0];if(f)f.text().then(function(x){chartFill(b,x);});});i.click();}},'Open a CSV file'):null,
+      h('button',{type:'button',onclick:function(){swapType(b,ch?'table':'chart');}},ch?'Make it a table':'Make a chart of it'),
+      h('span',{class:'hint',text:ch?'Copy cells from Excel or Google Sheets and paste them into the top left cell to replace these numbers. The first row names the series; the first column names the points. $, % and K or M are understood.'
+        :'Copy cells from Excel and paste them into the top left cell. Type [[Done|good]] in a cell for a coloured label (good, caution, bad).'})));
   },
   checklist:function(b){
     var wrap=h('div');
@@ -1564,19 +1632,23 @@ window.addEventListener('dragover',function(e){
   if(dragId){e.preventDefault();clearMarks();var t=blockAt(e);
     if(t&&B()[t.i].id!==dragId){var r=t.el.getBoundingClientRect();t.el.classList.add(e.clientY<r.top+r.height/2?'drop-before':'drop-after');}
     return;}
-  if(hasFiles(e)){e.preventDefault();e.dataTransfer.dropEffect='copy';clearMarks();var f=blockAt(e);
+  if(hasFiles(e)){e.preventDefault();e.dataTransfer.dropEffect='copy';clearMarks();
+    if(pageView()&&!previewing){var pf=pgFileAt(e);pgShowGap(pf.gap);PG.root.querySelectorAll('.filedrop').forEach(function(x){x.classList.remove('filedrop');});if(pf.el)pf.el.classList.add('filedrop');return;}
+    var f=blockAt(e);
     if(f&&(B()[f.i].type==='images'||B()[f.i].type==='files'||B()[f.i].type==='markdown'))f.el.classList.add('filedrop');}
 });
-window.addEventListener('dragleave',function(e){if(!e.relatedTarget)clearMarks();});
+window.addEventListener('dragleave',function(e){if(!e.relatedTarget){clearMarks();if(PG)pgShowGap(null);}});
 window.addEventListener('drop',function(e){
   if(dragId){e.preventDefault();var t=blockAt(e),from=B().findIndex(function(b){return b.id===dragId;});
     if(t&&from>=0&&t.i!==from){var r=t.el.getBoundingClientRect(),after=e.clientY>=r.top+r.height/2;
       var b=B().splice(from,1)[0],to=B().findIndex(function(x){return x.id===t.el.getAttribute('data-id');})+(after?1:0);
       B().splice(to,0,b);touch();}
     dragId=null;render();return;}
-  if(hasFiles(e)){e.preventDefault();clearMarks();var f=blockAt(e),files=e.dataTransfer.files;
+  if(hasFiles(e)){e.preventDefault();clearMarks();var f=blockAt(e),files=e.dataTransfer.files,pp=pageView()&&!previewing?pgFileAt(e):null;if(PG)pgShowGap(null);
     if(files.length===1&&/\.(helix|hlx)\.html?$/i.test(files[0].name)&&!(f&&B()[f.i].type==='files')){
       if(okToDiscard())openFile(files[0]).catch(function(err){notice(err.message,'bad');});return;}
+    if(pp&&pp.b){if(pp.b.type==='markdown')loadTextFiles(pp.b,files);else addFiles(pp.b,files);return;}
+    if(pp){dropLoose(files,pp.gap.to);render();return;}
     if(f&&B()[f.i].type==='markdown')loadTextFiles(B()[f.i],files);
     else if(f&&(B()[f.i].type==='images'||B()[f.i].type==='files'))addFiles(B()[f.i],files);
     else{dropLoose(files);render();}}
@@ -1587,24 +1659,144 @@ function isNum(s){s=str(s).trim().replace(/^[-+]?\$/,'').replace(/,/g,'');return
 function barNum(s){var m=/-?[0-9]+(?:\.[0-9]+)?/.exec(str(s).replace(/,/g,''));return m?parseFloat(m[0]):0;}
 function copyText(t){var l=str(t).split('\n');while(l.length&&!l[0].trim())l.shift();while(l.length&&!l[l.length-1].trim())l.pop();return l.join('\n');}
 function section(b,inner){return '<section id="s-'+b.id+'">'+(b.title&&b.title.trim()?'<h2>'+esc(b.title.trim())+'</h2>':'')+inner+'</section>';}
+/* ---------- 1.6: charts ----------
+   A chart is drawn as HTML and SVG from its rows: the first row names the series, the first column names the points.
+   helix.py does the same arithmetic in the same order, so both write the same page. */
+var CNUM=/(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)/;
+function ctCell(s){return str(s).trim().replace(/,/g,'').replace(/\u2212/g,'-');}
+function ctNum(s){
+  s=ctCell(s);var m=CNUM.exec(s);if(!m)return null;
+  var v=parseFloat(m[0]),z=s.slice(m.index+m[0].length),a=s.slice(0,m.index).replace(/ /g,'');
+  if(/^[kKMBT](?![A-Za-z])/.test(z))v=v*{k:1000,K:1000,M:1000000,B:1000000000,T:1000000000000}[z.charAt(0)];
+  if(!(v<=1e15))return null;
+  return v>0&&(/^-[^0-9A-Za-z]*$/.test(a)||/[^0-9A-Za-z]-$/.test(a)||(s.charAt(0)==='('&&s.charAt(s.length-1)===')'))?-v:v;
+}
+/* what stands before and after the numbers, when all of them agree: $ and %, for example */
+function ctAffix(cells){
+  var pre=null,suf=null,same=[true,true],short=false;
+  cells.forEach(function(s){s=ctCell(s);var m=CNUM.exec(s);if(!m)return;
+    var a=s.slice(0,m.index).replace(/[-+( ]/g,''),z=s.slice(m.index+m[0].length);if(/^[kK](?![A-Za-z])/.test(z))short=true;
+    z=z.replace(/^[kKMBT](?![A-Za-z])/,'').replace(/\)/g,'');
+    if(pre===null){pre=a;suf=z;}if(pre!==a)same[0]=false;if(suf!==z)same[1]=false;});
+  return [pre!==null&&same[0]&&Array.from(pre).length<4?pre:'',suf!==null&&same[1]&&Array.from(suf).length<4?suf:'',short];
+}
+function ctDec(x){var d=0,t=1,y;for(;d<9;d++){y=x*t;if(Math.abs(y-Math.floor(y+.5))<1e-6)return d;t*=10;}return d;}
+/* a number with d decimals and thousands separators */
+function ctFix(v,d){
+  if(Math.abs(v)>=1e11)d=0;
+  var t=1,i,n,s,o='',neg;for(i=0;i<d;i++)t*=10;
+  n=Math.floor(Math.abs(v)*t+.5);neg=v<0&&n>0;s=String(n);while(s.length<=d)s='0'+s;
+  var f=d?'.'+s.slice(s.length-d):'';s=s.slice(0,s.length-d);
+  while(s.length>3){o=','+s.slice(s.length-3)+o;s=s.slice(0,s.length-3);}
+  return [neg?'\u2212':'',s+o+f];
+}
+function ctUnit(m,from){return m>=1e12?[1e12,'T']:m>=1e9?[1e9,'B']:m>=1e6?[1e6,'M']:m>=from?[1000,'K']:[1,''];}
+function ctText(v,d,ax,u){var x=ctFix(v/u[0],d);return x[0]+ax[0]+x[1]+(/[1-9]/.test(x[1])?u[1]:'')+ax[1];}
+/* a total, in full below a million, otherwise short: $1.25M. When the cells use K, so does the total. */
+function ctTotal(v,d,ax){var u=ctUnit(Math.abs(v),ax[2]?1000:1e6),x;if(u[0]===1)return ctText(v,d,ax,u);
+  x=ctFix(v/u[0],2);return x[0]+ax[0]+x[1].replace(/\.?0+$/,'')+u[1]+ax[1];}
+function ctScale(lo,hi){
+  var raw=(hi-lo)/4,p=1,s;if(!(raw>1e-9))raw=.25;
+  while(p*10<=raw)p*=10;while(p>raw)p/=10;
+  s=raw/p;s=s<=1?1:s<=2?2:s<=2.5?2.5:s<=5?5:10;s=s*p;
+  return {step:s,a:Math.floor(lo/s+1e-9),z:Math.ceil(hi/s-1e-9)};
+}
+function ctTen(n){return Math.floor(n/10)+(n%10?'.'+n%10:'');}
+function chartRows(b){return b.rows.slice(1).filter(function(r){return r.some(function(x){return str(x).trim();});});}
+function tableHtml(b){
+  var cols=b.rows[0].length,num=[],c,r;
+  for(c=0;c<cols;c++){var any=false,all=true;for(r=1;r<b.rows.length;r++){var v=str(b.rows[r][c]).trim();if(v){any=true;if(!isNum(v))all=false;}}num.push(any&&all);}
+  var head='<tr>'+b.rows[0].map(function(x,i){return '<th'+(num[i]?' class="num"':'')+' scope="col">'+esc(x)+'</th>';}).join('')+'</tr>';
+  var body=chartRows(b).map(function(row){return '<tr>'+row.map(function(x,i){return '<td'+(num[i]?' class="num"':'')+'>'+chipHtml(x)+'</td>';}).join('')+'</tr>';}).join('');
+  return body?'<div class="scroll"><table><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div>':'';
+}
+function chartHtml(b){
+  var rows=chartRows(b),kind=has(CHARTS,b.kind)?b.kind:'column',ns=Math.min(b.rows[0].length-1,6),n=rows.length,vals=[],cells=[],i,k,v;
+  for(i=0;i<n;i++){vals.push([]);for(k=0;k<ns;k++){v=ctNum(rows[i][k+1]);vals[i].push(v);if(v!==null&&(kind!=='donut'||!k))cells.push(rows[i][k+1]);}}
+  if(!cells.length)return '';
+  var ax=ctAffix(cells),dec=0;cells.forEach(function(c){v=ctNum(c);dec=Math.max(dec,Math.min(2,ctDec(v)));});
+  var names=[];for(k=0;k<ns;k++)names.push(b.rows[0][k+1].trim()||'Series '+(k+1));
+  var label=CHARTS[kind]+' chart: '+(kind==='donut'?names[0]:names.join(', '))+'. The Data button lists the numbers.';
+  var o='<figure class="chart v-'+kind+'" role="group" aria-label="'+esc(label)+'">',key='',q;
+  if(kind==='donut'){
+    var it=[],tot=0,rest=0,more=0;
+    rows.forEach(function(r,i){v=vals[i][0];if(v===null||v<=0)return;it.push([r[0].trim()||'Row '+(i+1),v,r[1].trim()]);});
+    if(it.length>6){for(i=5;i<it.length;i++){rest+=it[i][1];more++;}it=it.slice(0,5);it.push(['Other ('+more+')',rest,ctTotal(rest,dec,ax)]);}
+    it.forEach(function(x){tot+=x[1];});if(!it.length)return '';
+    var ring='',cum=0,s0=0,s1;
+    it.forEach(function(x,i){var c=more&&i===5?'c0':'c'+(i+1);cum+=x[1];s1=Math.floor(cum/tot*1000+.5);var L=s1-s0,D=it.length>1?Math.max(L-6,1):L;
+      if(L>0)ring+='<circle class="'+c+'" cx="21" cy="21" r="16" pathLength="100" stroke-dasharray="'+ctTen(D)+' '+ctTen(1000-D)+'" stroke-dashoffset="'+(s0?'-'+ctTen(s0):'0')+'"/>';
+      s0=s1;key+='<li class="'+c+'"><span>'+esc(x[0])+'</span><b>'+esc(x[2])+'</b>'+(ax[1]==='%'?'':'<em>'+ctTen(Math.floor(x[1]/tot*1000+.5))+'%</em>')+'</li>';});
+    return o+'<div class="cdn"><div class="cring"><svg viewBox="0 0 42 42" aria-hidden="true">'+ring+'</svg>'+(ax[1]==='%'?'':'<p><b>'+esc(ctTotal(tot,dec,ax))+'</b>'+esc(names[0])+'</p>')+'</div><ul class="ckey">'+key+'</ul></div></figure>';
+  }
+  var line=kind==='line'||kind==='area',lo=null,hi=null,tg=b.target?ctNum(b.target.value):null,ends=[];
+  function see(x){if(lo===null||x<lo)lo=x;if(hi===null||x>hi)hi=x;}
+  vals.forEach(function(r){var up=0,dn=0;r.forEach(function(x){if(x===null)return;if(kind==='stacked'){if(x>0)up+=x;else dn+=x;}else see(x);});if(kind==='stacked'){see(up);see(dn);}});
+  if(tg!==null)see(tg);
+  if(!(kind==='line'&&lo>0&&lo>hi*.6)){lo=Math.min(lo,0);hi=Math.max(hi,0);}
+  var sc=ctScale(lo,hi);if(sc.z<=sc.a)sc.z=sc.a+1;
+  var top=Math.max(Math.abs(sc.a*sc.step),Math.abs(sc.z*sc.step)),u=ctUnit(top,1e4),d=ctDec(sc.step/u[0]),base=sc.a*sc.step,span=(sc.z-sc.a)*sc.step,ticks='',grid='',wide='',t;
+  function at(x){return Math.max(0,Math.min(1000,Math.floor((x-base)/span*1000+.5)));}
+  for(k=sc.a;k<=sc.z;k++){t=esc(ctText(k*sc.step,d,ax,u));q=ctTen(at(k*sc.step));ticks+='<span style="bottom:'+q+'%">'+t+'</span>';grid+='<i class="cl'+(k===0?' z':'')+'" style="bottom:'+q+'%"></i>';if(t.length>wide.length)wide=t;}
+  if(ns>1||!str(b.title).trim())for(k=0;k<ns;k++)key+='<li class="c'+(k+1)+'">'+esc(names[k])+'</li>';
+  if(tg!==null)key+='<li class="ctg">'+esc(b.target.label.trim()||'Target')+' '+esc(b.target.value.trim())+'</li>';
+  var z0=at(0),svg='',bands='',caps=b.values&&(line||n*(kind==='stacked'?1:ns)<=24),used=[];
+  if(line){
+    for(k=0;k<ns;k++){
+      var p='',seg=[],x,area='',last=-1;
+      for(i=0;i<=n;i++){
+        v=i<n?vals[i][k]:null;
+        if(v===null){if(seg.length){p+='M'+seg.join('L')+(seg.length===1?'L'+seg[0]:'');
+            if(kind==='area')area+='M'+seg[0].split(' ')[0]+' '+(1000-z0)+'L'+seg.join('L')+'L'+seg[seg.length-1].split(' ')[0]+' '+(1000-z0)+'Z';}seg=[];continue;}
+        x=Math.floor((2*i+1)*1000/(2*n)+.5);seg.push(x+' '+(1000-at(v)));last=i;}
+      if(area)svg+='<path class="a c'+(k+1)+'" d="'+area+'"/>';
+      if(p)svg+='<path class="c'+(k+1)+'" d="'+p+'"/>';
+      ends.push(last);
+    }
+    svg='<svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">'+svg+'</svg>';
+  }
+  rows.forEach(function(r,i){
+    var c='',tip='',up=0,dn=0,e;
+    if(line){if(caps&&i===n-1)for(k=0;k<ns;k++)if(ends[k]===i){e=at(vals[i][k]);if(used.every(function(y){return Math.abs(y-e)>=90;})){used.push(e);c+='<b class="cend'+(n>12?' m':'')+'" style="bottom:'+ctTen(e)+'%">'+esc(r[k+1].trim())+'</b>';}}
+      for(k=0;k<ns;k++){v=vals[i][k];if(v!==null)c+='<s class="c'+(k+1)+(ends[k]===i?' e':'')+'" style="bottom:'+ctTen(at(v))+'%"></s>';}}
+    else if(kind==='column'){for(k=0;k<ns;k++){v=vals[i][k];c+='<span class="cv c'+(k+1)+'">';
+        if(v){e=at(v);c+='<i'+(v<0?' class="n"':'')+' style="bottom:'+ctTen(Math.min(e,z0))+'%;height:'+ctTen(Math.abs(e-z0))+'%"></i>';}
+        if(v!==null&&caps)c+=v<0?'<b class="n" style="top:'+ctTen(1000-at(v))+'%">'+esc(r[k+1].trim())+'</b>':'<b style="bottom:'+ctTen(at(v))+'%">'+esc(r[k+1].trim())+'</b>';
+        c+='</span>';}}
+    else{
+      var hiK=-1,loK=-1,a0,a1;for(k=0;k<ns;k++){if(vals[i][k]>0)hiK=k;if(vals[i][k]<0)loK=k;}
+      c='<span class="cv">';
+      for(k=0;k<ns;k++){v=vals[i][k];if(!v)continue;
+        if(v>0){a0=at(up);up+=v;a1=at(up);}else{a1=at(dn);dn+=v;a0=at(dn);}
+        e=(v<0?' n':'')+(k===(v>0?hiK:loK)?' e':'');
+        c+='<i class="c'+(k+1)+e+'" style="bottom:'+ctTen(a0)+'%;height:'+ctTen(a1-a0)+'%"></i>';}
+      if(caps&&hiK>=0)c+='<b style="bottom:'+ctTen(at(up))+'%">'+esc(ctTotal(up+dn,dec,ax))+'</b>';
+      c+='</span>';}
+    for(k=0;k<ns;k++)if(vals[i][k]!==null)tip+='<span class="c'+(k+1)+'">'+esc(names[k])+'<em>'+esc(r[k+1].trim())+'</em></span>';
+    if(kind==='stacked'&&ns>1&&tip)tip+='<span>Total<em>'+esc(ctTotal(up+dn,dec,ax))+'</em></span>';
+    bands+='<div class="cb'+(n>2&&i*3<n?' l':n>2&&(i+1)*3>2*n?' r':'')+'" tabindex="-1">'+c+(tip?'<span class="ctip"><b>'+esc(r[0].trim()||'Row '+(i+1))+'</b>'+tip+'</span>':'')+'</div>';
+  });
+  var len=0,wrap=n<=8,s1=1,s2=1,xs='';
+  rows.forEach(function(r){len=Math.max(len,Array.from(r[0].trim()).length);});
+  if(!wrap){s1=Math.max(1,Math.ceil((len*7+10)*n/760));s2=s1*Math.max(1,Math.ceil((len*7+10)*n/300/s1));}
+  rows.forEach(function(r,i){xs+=i%s1?'<span></span>':'<span'+(i%s2?' class="w"':'')+'>'+esc(r[0].trim())+'</span>';});
+  return o+(key?'<ul class="ckey">'+key+'</ul>':'')+'<div class="cplot"><div class="cy" aria-hidden="true"><em>'+wide+'</em>'+ticks+'</div><div class="cg">'+grid+svg+(tg!==null?'<i class="ctl" style="bottom:'+ctTen(at(tg))+'%"></i>':'')
+    +'<div class="cbs'+(n>40?' dense':'')+(caps&&!line?' caps'+(n*(kind==='stacked'?1:ns)>6?' many':''):'')+'">'+bands+'</div></div><div class="cx'+(wrap?' wrap':'')+'">'+xs+'</div></div></figure>';
+}
 var OUT={
   heading:function(b){return b.text.trim()?'<h2 class="group" id="s-'+b.id+'">'+esc(b.text.trim())+'</h2>':'';},
   text:function(b){var c=sanitize(b.html);return (c||b.title.trim())?section(b,'<div class="rich">'+c+'</div>'):'';},
   markdown:function(b){var c=mdRender(b.md);return (c||b.title.trim())?section(b,'<div class="rich md">'+c+'</div>'):'';},
   images:function(b){
     var figs=b.items.map(function(it){var a=assets.get(it.asset);if(!a)return '';
-      return '<figure><details class="zoom"><summary title="Enlarge or shrink this image"><img id="asset-'+it.asset+'" alt="'+esc(it.caption.trim()||a.name)+'" src="data:'+a.type+';base64,'+a.b64+'"></summary></details>'
+      return '<figure><details class="zoom"><summary title="Enlarge or shrink this image"><img id="asset-'+it.asset+'" alt="'+esc(it.caption.trim()||a.name)+'" src="'+assetUrl(it.asset,a)+'"></summary></details>'
         +(it.caption.trim()?'<figcaption>'+esc(it.caption.trim())+'</figcaption>':'')+'</figure>';}).join('');
     return figs?section(b,'<div class="gallery'+(b.items.length===1?' one':'')+(b.style==='logos'?' logos':'')+'">'+figs+'</div>'):'';
   },
-  table:function(b){
-    var cols=b.rows[0].length,num=[],c,r;
-    for(c=0;c<cols;c++){var any=false,all=true;for(r=1;r<b.rows.length;r++){var v=str(b.rows[r][c]).trim();if(v){any=true;if(!isNum(v))all=false;}}num.push(any&&all);}
-    var head='<tr>'+b.rows[0].map(function(x,i){return '<th'+(num[i]?' class="num"':'')+' scope="col">'+esc(x)+'</th>';}).join('')+'</tr>';
-    var body=b.rows.slice(1).filter(function(row){return row.some(function(x){return str(x).trim();});})
-      .map(function(row){return '<tr>'+row.map(function(x,i){return '<td'+(num[i]?' class="num"':'')+'>'+chipHtml(x)+'</td>';}).join('')+'</tr>';}).join('');
-    if(!body)return '';
-    return section(b,'<div class="scroll"><table><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div>');
+  table:function(b){var t=tableHtml(b);return t?section(b,t):'';},
+  chart:function(b){
+    var c=chartHtml(b),t=str(b.title).trim(),nt=str(b.note).trim();if(!c&&!t)return '';
+    return '<section class="ct" id="s-'+b.id+'">'+(t?'<h2>'+esc(t)+'</h2>':'')+c+(nt?'<p class="cnote">'+esc(nt)+'</p>':'')+(c?'<details class="cdata"><summary>Data</summary>'+tableHtml(b)+'</details>':'')+'</section>';
   },
   collapsible:function(b){
     var d=b.items.filter(function(it){return it.summary.trim()||it.body.trim();}).map(function(it){
@@ -1683,7 +1875,7 @@ var OUT={
       var note=b.desc&&b.notes&&b.notes[id]?b.notes[id].trim():'';
       return '<tr><td class="fname">'+esc(a.name)+(note?'<div class="fdesc">'+esc(note)+'</div>':'')
         +(doc.options.fingerprints?'<div class="fdesc fp">SHA-256 <code>'+fingerprint(a)+'</code></div>':'')+'</td><td class="num">'+fmt(a.bytes)+'</td><td class="act">'
-        +'<a class="dl" id="asset-'+id+'" download="'+esc(a.name)+'" href="data:'+a.type+';base64,'+a.b64+'">Download</a></td></tr>';}).join('');
+        +'<a class="dl" id="asset-'+id+'" download="'+esc(a.name)+'" href="'+assetUrl(id,a)+'">Download</a></td></tr>';}).join('');
     return rows?section(b,'<div class="scroll"><table class="ft"><thead><tr><th scope="col">File</th><th class="num" scope="col">Size</th><th scope="col"><span aria-hidden="true"></span></th></tr></thead><tbody>'+rows+'</tbody></table></div>'):'';
   }
 };
@@ -1801,7 +1993,7 @@ function renderTab(t,ti){
 function buildDocument(){
   var am={};
   assets.forEach(function(a,id){am[id]={name:a.name,type:a.type,bytes:a.bytes,sha256:fingerprint(a)};});
-  var head={format:'helix',version:1,spec:meta.spec&&unknownBlocks(doc).length?meta.spec:SPEC,id:meta.id,rev:prune(effRev())},ai=aiOut(doc);
+  var head={format:'helix',version:1,spec:specOf(),id:meta.id,rev:prune(effRev())},ai=aiOut(doc);
   ['created','modified','source'].forEach(function(k){if(meta[k])head[k]=meta[k];});
   if(doc.options.about)head.about=ABOUT_JSON;
   if(ai)head.ai=ai;
@@ -1840,7 +2032,7 @@ function buildDocument(){
   var sc=SLX;SLX=null;
   return '<!DOCTYPE html>\n<html lang="en" data-theme="'+th+'"'+(sc&&doc.options.view==='present'?' data-view="present"':'')+(doc.tabs.reduce(function(n,t){return n+t.blocks.length;},0)>=60?' data-long':'')+'>\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
     +'<meta http-equiv="Content-Security-Policy" content="'+DOC_CSP+'">\n<meta name="generator" content="Green Helix Document Editor __VERSION__">\n'
-    +'<title>'+esc(title)+'</title>\n'+(lg&&lg.bytes<=ICON_MAX?'<link rel="icon" href="data:'+lg.type+';base64,'+lg.b64+'">\n':'')+'<script type="application/json" id="doc-source">'+source+'<\/script>\n<style>'+DOC_CSS+(sc?SLIDE_CSS:'')+tabcss+(doc.options.font==='system'?'':DOC_FONT)+'</style>\n</head>\n<body>\n'
+    +'<title>'+esc(title)+'</title>\n'+(lg&&lg.bytes<=ICON_MAX?'<link rel="icon" href="data:'+lg.type+';base64,'+lg.b64+'">\n':'')+'<script type="application/json" id="doc-source">'+source+'<\/script>\n<style>'+DOC_CSS+(sc?SLIDE_CSS:'')+(hasChart()?CHART_CSS:'')+tabcss+(doc.options.font==='system'?'':DOC_FONT)+'</style>\n</head>\n<body>\n'
     +(doc.options.progress===false?'':'<div class="hxprog" aria-hidden="true"></div>\n')+'<main>\n'
     +h1+bar+nav+body+foot+(doc.options.about?aboutHtml(assets.size-(assets.has(doc.options.logo)?1:0)>0):'')
     +'</main>\n</body>\n</html>\n';
@@ -1954,6 +2146,8 @@ function exBody(b,paths){
   if(t==='checklist')return b.items.filter(function(it){return it.text.trim();}).map(function(it){return '- ['+(it.done?'x':' ')+'] '+exPlain(it.text.trim());}).join('\n');
   if(t==='collapsible')return b.items.filter(function(it){return it.summary.trim()||it.body.trim();}).map(function(it){
     var body=exParas(it.body).join('\n\n');return '**'+exPlain(it.summary.trim()||'Details')+'**'+(body?'\n\n'+body:'');}).join('\n\n');
+  if(t==='chart'){var ct=exBody({type:'table',id:b.id,rows:b.rows},paths),nb=str(b.note).trim();
+    return ct?'*'+CHARTS[b.kind]+' chart of these numbers'+(b.target?' ('+exPlain(b.target.label.trim()||'Target')+' '+exPlain(b.target.value.trim())+')':'')+':*\n\n'+ct+(nb?'\n\n*'+exPlain(nb)+'*':''):nb?'*'+exPlain(nb)+'*':'';}
   if(t==='table'){
     var rows=b.rows.slice(1).filter(function(r){return r.some(function(x){return str(x).trim();});});
     if(!rows.length)return '';
@@ -2079,7 +2273,10 @@ function loadText(text){
       if(t==='table'){var rows=Array.isArray(s.rows)?s.rows.slice():[];if(Array.isArray(s.columns))rows.unshift(s.columns);
         rows=rows.filter(Array.isArray);var w=rows.reduce(function(a,r){return Math.max(a,r.length);},1);
         b.rows=rows.map(function(r){var o=[];for(var k=0;k<w;k++)o.push(str(r[k]));return o;});
-        if(!b.rows.length)b.rows=[['Column 1'],['']];if(b.rows.length<2)b.rows.push(b.rows[0].map(function(){return '';}));}}
+        if(!b.rows.length)b.rows=[['Column 1'],['']];if(b.rows.length<2)b.rows.push(b.rows[0].map(function(){return '';}));}
+      if(t==='chart'){b.kind=has(CHARTS,s.kind)?s.kind:'column';b.rows=gridOf(s,[['',''],['','']]);if(s.values===true)b.values=true;
+        var tv=s.target&&typeof s.target==='object'&&!Array.isArray(s.target)?s.target:{};if(str(tv.value).trim())b.target={value:str(tv.value),label:str(tv.label)};
+        if(str(s.note).trim())b.note=str(s.note);}}
     tab.blocks.push(b);
     });
   });
@@ -2133,6 +2330,53 @@ function shareFile(blob,name){
       return navigator.share({files:[f],title:name}).then(function(){return 'shared';},function(e){return e&&e.name==='AbortError'?'cancel':'fail';});
   }catch(x){}
   return Promise.resolve('fail');
+}
+/* ---------- 1.6: a copy for readers and apps that only know Helix 1.4. helix.py older makes the same copy. ---------- */
+var OLDER='1.4';
+function olderDoc(){
+  var d=JSON.parse(JSON.stringify(doc)),n={slide:0,chart:0,tone:0,logos:0,unk:0},lost=[];
+  d.tabs.forEach(function(t){
+    var out=[],foot='';
+    function put(type,k){var b={id:uid(),type:type,title:'',half:false};Object.keys(k).forEach(function(x){b[x]=k[x];});out.push(b);}
+    function para(x){return '<p>'+esc(x)+'</p>';}
+    t.blocks.concat(null).forEach(function(b){
+      if(!b||b.type==='slide'){
+        if(foot)put('text',{html:sanitize(para(foot))});foot='';if(!b)return;n.slide++;
+        var tt=b.title.trim(),first=b.layout==='title'&&tt===d.title.trim(),sub=b.subtitle.trim();if(first&&sub===d.subtitle.trim())sub='';
+        if(!first&&(tt||b.label.trim()))out.push({id:b.id,type:'heading',text:tt||b.label.trim()});
+        if(sub)put('text',{html:sanitize(para(sub))});
+        if(b.notes.trim())put('collapsible',{items:[{summary:'Speaker notes',body:b.notes.trim()}]});
+        foot=b.foot.trim();return;}
+      if(!known(b)){n.unk++;return;}
+      if(b.type==='chart'){n.chart++;out.push({id:b.id,type:'table',title:b.title,half:b.half,rows:b.rows});
+        var ex=b.target?[(b.target.label.trim()||'Target')+': '+b.target.value.trim()]:[];if(str(b.note).trim())ex.push(b.note.trim());if(ex.length)put('text',{html:sanitize(ex.map(para).join(''))});return;}
+      if(b.type==='bars')b.items.forEach(function(it){if('tone' in it){delete it.tone;n.tone++;}});
+      if(b.type==='images'&&'style' in b){delete b.style;n.logos++;}
+      out.push(b);});
+    t.blocks=out;});
+  function say(k,one,many){if(n[k])lost.push(n[k]===1?'1 '+one:n[k]+' '+many);}
+  say('slide','slide became a heading with its content under it; its notes are in a section that opens on click','slides became headings with their content under them; their notes are in sections that open on click');
+  say('chart','chart became a table of its numbers','charts became tables of their numbers');
+  say('tone','bar lost its colour','bars lost their colours');
+  say('logos','row of logos became ordinary pictures','rows of logos became ordinary pictures');
+  say('unk','part made with a newer version was left out','parts made with a newer version were left out');
+  if(d.options.view)lost.push('The file opens as a document, not as a presentation');delete d.options.view;
+  return {doc:d,lost:lost};
+}
+function saveOlder(){
+  var r=olderDoc();
+  if(!r.lost.length){notice('This document already opens in Helix '+OLDER+', so no separate copy is needed.','good');return;}
+  if(!confirm('This makes a separate copy that Helix '+OLDER+' can open and edit. Your document stays as it is.\n\nWhat changes in the copy:\n- '+r.lost.join('\n- ')+'\n\nDownload the copy?'))return;
+  var keep={doc:doc,assets:assets,meta:meta,sess:sess},now=nowIso(),lab=effRev().label,ref=meta.id+' v'+lab,name=vname(fileName||slug()).replace(/\.helix\.html$/,'_for-Helix-'+OLDER+'.helix.html'),html;
+  try{
+    doc=r.doc;var used={};used[doc.options.logo]=1;doc.tabs.forEach(function(t){t.blocks.forEach(function(b){if(b.type==='images')b.items.forEach(function(i){used[i.asset]=1;});if(b.type==='files')b.items.forEach(function(i){used[i]=1;});});});
+    assets=new Map();keep.assets.forEach(function(a,id){if(has(used,id))assets.set(id,a);});
+    var ids={};doc.tabs.forEach(function(t){ids[t.id]=1;t.blocks.forEach(function(b){ids[b.id]=1;});});['focus','protect'].forEach(function(k){if(doc.ai&&Array.isArray(doc.ai[k]))doc.ai[k]=doc.ai[k].filter(function(x){return has(ids,x);});});
+    sess=newSess();sess.bumped=true;meta={id:newDocId(),rev:{n:1,label:'1',hash:contentHash(doc,assets),parent:''},created:now,modified:now,source:{system:'helix',ref:ref},spec:'',as:OLDER,
+      log:[normEntry({rev:1,label:'1',at:now,by:'Editor',kind:'tool',summary:'Copy for Helix '+OLDER+' of version '+lab,note:r.lost.join('. ')+'.'})]};
+    html=buildDocument();
+  }finally{doc=keep.doc;assets=keep.assets;meta=keep.meta;sess=keep.sess;}
+  download(new Blob([html],{type:'text/html'}),name);notice('Downloaded '+name+'. Your document is unchanged.','good');
 }
 function save(copy){
   if(meta.spec&&!confirm(newerNote()+'\n\nSave here anyway?'))return Promise.resolve();
@@ -2321,7 +2565,7 @@ function pasteBlocks(res,at){
   var list=B(),n=res.blocks.length;if(!n)return 0;
   if(res.title&&!doc.title.trim())doc.title=res.title;
   Array.prototype.splice.apply(list,[at==null?list.length:at,0].concat(res.blocks));
-  touch();syncChrome();render();
+  touch();syncChrome();render();if(pageView()){pgSelect(res.blocks[0].id);var pe=pgEl(res.blocks[0].id);if(pe)pe.scrollIntoView({block:'center'});return n;}
   var first=document.querySelector('[data-id="'+res.blocks[0].id+'"]');if(first)first.scrollIntoView({block:'start'});
   return n;
 }
@@ -2487,12 +2731,13 @@ function wordCount(){var n=(doc.title+' '+doc.subtitle).split(/\s+/).filter(Bool
    postMessage: {bridge:'green-helix-dashboard', channel, type, ...}. Replies use bridge 'green-helix-editor'.
    Nothing changes until the first Dashboard message arrives, so a framed copy used elsewhere behaves normally.
    Messages in:  theme {theme}, load {bundle, preview}, preview {value}, save, render {bundle, requestId},
-                 saved / revision {revision, log, modified}, save-error.
+                 saved / revision {revision, log, modified}, save-error, view {value: 'page' or 'blocks'}.
+   In Page view the editor fills the frame and scrolls inside it, so it sends no heights: give the frame a fixed height.
    Messages out: ready, loaded, height {height}, modified {dirty}, save {html, note, major}, rendered {html, requestId}, error {message}. */
 var EMBED=null;
 function embedReply(type,data){var m={bridge:'green-helix-editor',channel:EMBED?EMBED.channel:'',type:type};for(var k in data)m[k]=data[k];window.parent.postMessage(m,'*');}
 function embedMeasure(){
-  if(!EMBED||!EMBED.loaded||EMBED.frame)return;
+  if(!EMBED||!EMBED.loaded||EMBED.frame||pageView())return;
   EMBED.frame=requestAnimationFrame(function(){EMBED.frame=0;if(!document.documentElement.clientWidth)return;
     var hgt=Math.ceil(document.body.getBoundingClientRect().height);if(hgt>0&&hgt!==EMBED.height){EMBED.height=hgt;embedReply('height',{height:hgt});}});
 }
@@ -2501,8 +2746,8 @@ function embedStart(){
   EMBED={channel:'',loaded:false,height:0,frame:0,accepted:'',pending:'',theme:'green'};
   draftOff=true;clearTimeout(draftTimer);
   document.documentElement.classList.add('embed');
-  ['btn-open','btn-new','btn-save','btn-copy','btn-zip','btn-print','recent','templates','welcome','draftbar'].forEach(function(id){var e=$(id);if(e)e.remove();});
-  $('btn-preview').hidden=true;
+  ['btn-open','btn-new','btn-save','btn-copy','btn-zip','btn-print','btn-older','recent','templates','welcome','draftbar'].forEach(function(id){var e=$(id);if(e)e.remove();});
+  $('btn-preview').hidden=true;$('btn-present').hidden=true;$('view-seg').hidden=true;pgMode('blocks');
   var pv=h('div',{id:'embedded-preview',hidden:true,'aria-label':'Document preview'});$('preview').replaceWith(pv);
   EMBED.preview=pv;EMBED.root=pv.attachShadow({mode:'open'});
   EMBED.root.addEventListener('click',function(e){
@@ -2517,7 +2762,7 @@ function embedStart(){
 /* The preview is drawn in a shadow root inside the frame, so it adds to the editor's height and the Dashboard can size the frame. */
 function embedCss(){
   var tabcss=tabCss(doc.tabs.length,CHM);
-  var css=DOC_CSS+(slideList()?SLIDE_CSS.split(PRES).join(':host(.hx-no-present)'):'');
+  var css=DOC_CSS+(slideList()?SLIDE_CSS.split(PRES).join(':host(.hx-no-present)'):'')+CHART_CSS;
   return css.replace(/:root,:root:has\(#hx-th-green:checked\)\{/,':host{').replace(/:root\[data-theme=(dark|light)\],:root:has\(#hx-th-\w+:checked\)\{/g,':host([data-theme=$1]){')
     .replace(/html:root/g,':host').replace(/:root/g,':host').replace(/(^|[}{,])html\{/g,'$1:host{').replace(/(^|[}{,])body\{/g,'$1:host{').replace(/:target/g,'[data-preview-target]')
     +tabcss+':host{display:flow-root;background:var(--ground)}main{padding:24px 16px 40px}.tabbar,.chaps,.toc{position:static;background:none}.tr,.cr{height:1px}.panel,.ch{animation:none!important}.hxprog,.thsw,.hxedit,.hxfl,.hxph{display:none!important}'
@@ -2525,11 +2770,11 @@ function embedCss(){
 }
 var PRES=':root:is(:has(.sl:target),:not(:has(:target)):is([data-view=present]:not(:has(.hxfl:checked)),:not([data-view=present]):has(.hxfl:checked)))';
 var EMBED_TAGS={},EMBED_ATTRS={};
-('main header footer nav input label div dl dt dd small details summary section figure figcaption h1 h2 h3 h4 h5 h6 p span ul ol li blockquote pre code strong b em i br hr table thead tbody tr th td a img').split(' ').forEach(function(t){EMBED_TAGS[t]=1;});
-('type for checked class id aria-hidden aria-label scope href download src alt role target rel title data-lang name tabindex style').split(' ').forEach(function(t){EMBED_ATTRS[t]=1;});
+('main header footer nav input label div dl dt dd small details summary section figure figcaption h1 h2 h3 h4 h5 h6 p span ul ol li blockquote pre code strong b em i br hr table thead tbody tr th td a img svg path circle s').split(' ').forEach(function(t){EMBED_TAGS[t]=1;});
+('type for checked class id aria-hidden aria-label scope href download src alt role target rel title data-lang name tabindex style viewBox preserveAspectRatio d cx cy r pathLength stroke-dasharray stroke-dashoffset').split(' ').forEach(function(t){EMBED_ATTRS[t]=1;});
 function embedPreview(on){
   previewing=on;document.body.classList.toggle('previewing',on);EMBED.preview.hidden=!on;
-  if(!on){EMBED.root.replaceChildren();embedMeasure();return;}
+  if(!on){EMBED.root.replaceChildren();embedMeasure();if(pageView()){pgPaint();pgInspect();}return;}
   var html=buildDocument(),body=html.slice(html.indexOf('<main>'),html.lastIndexOf('</main>')+7),tpl=document.createElement('template');
   tpl.innerHTML=body;
   tpl.content.querySelectorAll('.thsw,.hxedit,.hxfl,.hxph,input:not(.tr):not(.cr)').forEach(function(e){e.remove();});
@@ -2539,7 +2784,7 @@ function embedPreview(on){
       var v=a.value,bad=!EMBED_ATTRS[a.name]
         ||(a.name==='src'&&!(n.localName==='img'&&/^data:image\//i.test(v)))
         ||(a.name==='href'&&!(n.localName==='a'&&(/^(https?:|mailto:|#)/i.test(v)||(n.hasAttribute('download')&&/^data:/i.test(v)))))
-        ||(a.name==='style'&&!/^width:\d{1,3}(\.\d)?%$/.test(v));
+        ||(a.name==='style'&&!/^(?:(?:width|height|top|bottom):\d{1,3}(?:\.\d)?%(?:;|$)){1,2}$/.test(v));
       if(bad)n.removeAttribute(a.name);});
     if(n.localName==='a'&&/^(https?:|mailto:)/i.test(n.getAttribute('href')||'')){n.setAttribute('target','_blank');n.setAttribute('rel','noopener noreferrer');}
   });
@@ -2579,6 +2824,7 @@ function embedMessage(e){
       EMBED.loaded=true;EMBED.height=0;embedMeasure();embedReply('loaded',{});
     }
     if(v.type==='preview'&&EMBED.loaded)embedPreview(v.value===true);
+    if(v.type==='view'&&(v.value==='page'||v.value==='blocks')){pgMode(v.value);EMBED.height=0;embedMeasure();}
     if(v.type==='save'&&EMBED.loaded)embedSave();
     if(v.type==='render')embedReply('rendered',{html:embedRender(v.bundle),requestId:v.requestId});
     if(v.type==='saved'||(v.type==='revision'&&EMBED.loaded)){
@@ -2701,10 +2947,11 @@ function startFrom(k){
   $('templates').hidden=true;$('btn-new').setAttribute('aria-expanded','false');
   if($('draftbar').hidden)clearDraft();
   notice(k==='blank'?'Started a blank document.':'Started from the '+(t.label||k)+' template. Replace the placeholder text with your own.','good');
+  if(pageView()){PG.root.querySelector(k==='note'?'.pgtitle':'[contenteditable]:not(.pgph)').focus();return;}
   if(k==='note'){var a=document.querySelector('.block.text .rich');if(a)a.focus();else $('doc-title').focus();}
 }
 
-/* ---------- wiring ---------- */
+__PAGE_JS____PRESENT_JS__/* ---------- wiring ---------- */
 $('doc-title').addEventListener('input',function(e){doc.title=e.target.value;touch();});
 $('doc-sub').addEventListener('input',function(e){doc.subtitle=e.target.value;touch();});
 document.querySelector('.adder').addEventListener('click',function(e){
@@ -2723,15 +2970,15 @@ document.addEventListener('click',function(e){if(recentOpen()&&!e.target.closest
 document.addEventListener('keydown',function(e){if(e.key==='Escape')hideRecent();});
 /* paste with nothing selected: images become an Images block, text becomes formatted blocks */
 document.addEventListener('paste',function(e){
-  var t=e.target;if(t&&t.nodeType===1&&(t.isContentEditable||t.closest('[contenteditable=true]')||/^(TEXTAREA|INPUT|SELECT)$/.test(t.tagName)))return;
+  var t=e.composedPath&&e.composedPath()[0]||e.target;if(t&&t.nodeType===3)t=t.parentNode;if(SHOW)return;if(t&&t.nodeType===1&&(t.isContentEditable||t.closest('[contenteditable=true]')||/^(TEXTAREA|INPUT|SELECT)$/.test(t.tagName)))return;
   if(!$('picker').hidden||previewing)return;
   var cd=e.clipboardData;if(!cd)return;
   var files=Array.prototype.slice.call(cd.files||[]);
-  if(files.length){e.preventDefault();dropLoose(files);render();return;}
+  if(files.length){e.preventDefault();dropLoose(files,pgAfterSel());render();return;}
   var ht=cd.getData('text/html'),tx=cd.getData('text/plain'),src=ht?htmlToMd(ht):tx;
   if(!str(src).trim())return;
   e.preventDefault();
-  var n=pasteBlocks(mdToBlocks(src,true),null);
+  var n=pasteBlocks(mdToBlocks(src,true),pgAfterSel());
   if(n)notice('Pasted as '+plural(n,'block')+'. Ctrl+Z undoes the whole paste.','good');
 });
 $('btn-new').addEventListener('click',function(e){var t=$('templates');t.hidden=!t.hidden;e.currentTarget.setAttribute('aria-expanded',t.hidden?'false':'true');});
@@ -2750,6 +2997,7 @@ window.addEventListener('keydown',function(e){if(e.key==='Enter')flush();},true)
 $('btn-undo').addEventListener('click',undo);
 $('btn-redo').addEventListener('click',redo);
 $('btn-preview').addEventListener('click',function(){setPreview(!previewing);});
+$('btn-present').addEventListener('click',present);
 $('btn-options').addEventListener('click',function(e){var o=$('options');o.hidden=!o.hidden;e.currentTarget.setAttribute('aria-expanded',o.hidden?'false':'true');});
 $('opt-toc').addEventListener('change',function(e){doc.options.toc=e.target.checked;if(!e.target.checked)delete doc.options.nav;touch();if(previewing)setPreview(true);});
 [['opt-prog','progress'],['opt-edit','edit']].forEach(function(p){$(p[0]).addEventListener('change',function(e){if(e.target.checked)delete doc.options[p[1]];else doc.options[p[1]]=false;touch();if(previewing)setPreview(true);});});
@@ -2770,6 +3018,7 @@ $('opt-tsize').addEventListener('change',function(e){if(e.target.value==='large'
 $('opt-fp').addEventListener('change',function(e){doc.options.fingerprints=e.target.checked;touch();if(previewing)setPreview(true);});
 $('opt-about').addEventListener('change',function(e){doc.options.about=e.target.checked;touch();if(previewing)setPreview(true);});
 $('btn-zip').addEventListener('click',exportZip);
+$('btn-older').addEventListener('click',saveOlder);
 $('opt-status').addEventListener('change',function(e){doc.options.status=e.target.value;touch();if(previewing)setPreview(true);});
 $('btn-logo').addEventListener('click',function(){var i=$('logo-input');i.value='';i.click();});
 $('btn-logo-x').addEventListener('click',function(){freeFile(doc.options.logo);doc.options.logo='';touch();syncChrome();meter();if(previewing)setPreview(true);});
@@ -2806,10 +3055,10 @@ if(document.querySelector('link[rel=manifest]')&&'serviceWorker' in navigator&&(
   window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});
 }
 (function(){var fs=document.createElement('style');fs.textContent=DOC_FONT;document.head.appendChild(fs);})();
-blank();syncChrome();render();
+blank();pgStart();syncChrome();render();
 if(location.hash==='#edit'){$('welcome').hidden=false;if(canRecent())fillRecent();}
 if(window.parent===window)offerDraft();
-else{window.addEventListener('message',embedMessage);window.parent.postMessage({bridge:'green-helix-editor',type:'ready'},'*');}
+else{window.addEventListener('message',embedMessage);window.parent.postMessage({bridge:'green-helix-editor',type:'ready',spec:SPEC,views:['blocks','page']},'*');}
 $('welcome-open').addEventListener('click',pickFile);
 window.__pde={canon:canon,md:mdRender,san:sanitize,toMd:function(){return docToMd(gatherFiles().paths);},sha:sha256,bytes:bytesOf,bad:function(){return lastBad;},build:buildDocument,load:function(t){var m=loadText(t);resetHistory();syncChrome();render();return m;},state:function(){return {doc:Object.assign({},doc,{blocks:B()}),assets:assets.size,cur:cur};}};
 })();

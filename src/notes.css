@@ -1,0 +1,17 @@
+/* The notes window that opens beside a second screen. */
+*{box-sizing:border-box}
+body{margin:0;height:100vh;background:#101413;color:#eef2ef;font:16px/1.5 Figtree,system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:16px 26px;padding:20px 26px}
+header,footer{grid-column:1/-1;display:flex;gap:12px;align-items:center;color:#a9b5ae;font-size:14px}
+#time{font-size:34px;font-weight:700;color:#fff;font-variant-numeric:tabular-nums;line-height:1}
+#count{margin-left:auto;font-size:20px;font-weight:600;color:#fff;font-variant-numeric:tabular-nums}
+.l{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#8a978f;margin:0 0 8px}
+#left{display:grid;grid-template-rows:auto auto auto minmax(0,1fr);align-content:start;min-height:0;overflow:auto}
+.scr{display:block;width:100%;min-height:0!important;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#1a201e;margin:0 0 16px}
+#now{width:min(100%,calc((100vh - 300px) * 1.17))}#next{width:min(52%,calc((100vh - 300px) * .608))}
+#right{display:flex;flex-direction:column;min-height:0}
+#notes{overflow:auto;line-height:1.5;flex:1}#notes p{margin:0 0 .8em}
+button{font:600 14px/1 Figtree,system-ui,sans-serif;background:#26302c;border:1px solid #37443f;color:#eef2ef;padding:10px 16px;border-radius:10px;cursor:pointer}
+button:hover{background:#31403a}
+footer button{padding:13px 22px;font-size:15.5px}
+#fwd{background:#9bcb57;border-color:#9bcb57;color:#0f251f}
+#end{margin-left:auto}

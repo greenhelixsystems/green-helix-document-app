@@ -1,0 +1,97 @@
+/* Helix 1.6 charts. Added to a file only when it has Chart blocks. Written one rule per line.
+   A chart is plain HTML with an SVG for its lines, so text keeps its size on a phone and no script is needed.
+   The six series colours are checked for colour-blind readers on each theme's card, in this order. */
+:root,:root:has(#hx-th-green:checked){--s1:#80ad3c;--s2:#3f86d6;--s3:#b8842f;--s4:#9b7cf5;--s5:#0fb5a6;--s6:#ad5877;--s0:#7d8d85;--csurf:#182b22}
+:root[data-theme=dark],:root:has(#hx-th-dark:checked){--s1:#80ad3c;--s2:#3f86d6;--s3:#b8842f;--s4:#9b7cf5;--s5:#0fb5a6;--s6:#ad5877;--s0:#85898b;--csurf:#232425}
+:root[data-theme=light],:root:has(#hx-th-light:checked){--s1:#5f9a35;--s2:#2f62b8;--s3:#b07f10;--s4:#8f6ce8;--s5:#1fa394;--s6:#a63152;--s0:#7a827d;--csurf:#ffffff}
+@media print{:root,:root[data-theme],html:root:has(#hx-th-green:checked),html:root:has(#hx-th-dark:checked),html:root:has(#hx-th-light:checked){--s1:#5f9a35;--s2:#2f62b8;--s3:#b07f10;--s4:#8f6ce8;--s5:#1fa394;--s6:#a63152;--s0:#7a827d;--csurf:#ffffff}}
+.c1{--s:var(--s1)}.c2{--s:var(--s2)}.c3{--s:var(--s3)}.c4{--s:var(--s4)}.c5{--s:var(--s5)}.c6{--s:var(--s6)}.c0{--s:var(--s0)}
+
+section.ct{position:relative}
+section.ct>h2{padding-right:84px}
+.chart{margin:0;container-type:inline-size;font-size:12.5px;line-height:1.3;color:var(--muted)}
+.chart:first-child .ckey{padding-right:84px}
+.chart:first-child .cplot:first-child{padding-top:44px}
+/* the Data button sits at the top right; the numbers open under the chart */
+.cdata{margin:0}
+.cdata>summary{position:absolute;right:22px;top:19px;display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:4px 12px;border-radius:999px;background:var(--ctrl-bg);color:var(--ctrl-ink);font-size:12.5px;font-weight:600;cursor:pointer;list-style:none}
+.cdata>summary::-webkit-details-marker{display:none}.cdata>summary::after{display:none}
+.cdata>summary::before{content:"";width:13px;height:11px;border-radius:2px;background:linear-gradient(currentColor 0 0) 0 3px/100% 1.5px no-repeat,linear-gradient(currentColor 0 0) 4px 0/1.5px 100% no-repeat;box-shadow:inset 0 0 0 1.5px currentColor}
+.cdata>summary:hover{background:var(--hover);color:var(--strong)}
+.cdata[open]>summary{background:var(--accent-soft);color:var(--accent-text)}
+.cdata>.scroll{margin-top:16px;padding-top:4px;border-top:1px solid var(--line2)}
+.cnote{margin:12px 0 0;font-size:13px;color:var(--muted)}
+
+/* names of the series */
+.ckey{list-style:none;display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 14px;padding:0;font-size:13.5px;font-weight:600;color:var(--ink)}
+.ckey li{display:flex;align-items:center;gap:8px;min-width:0}
+.ckey li::before{content:"";width:12px;height:12px;border-radius:4px;background:var(--s);flex:none}
+.v-line .ckey li::before,.v-area .ckey li::before{height:4px;width:16px;border-radius:2px}
+.ckey .ctg{color:var(--muted)}.ckey .ctg::before,.v-line .ckey .ctg::before,.v-area .ckey .ctg::before{width:18px;height:0;border-top:2px dashed var(--muted);border-radius:0;background:none}
+
+/* axes and grid */
+.cplot{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px}
+.cy{position:relative;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.cy em{visibility:hidden;font-style:normal}
+.cy span{position:absolute;right:0;transform:translateY(50%)}
+.cg{position:relative;height:270px}
+.cl{position:absolute;left:0;right:0;height:1px;background:var(--line2)}.cl.z{background:var(--chk);opacity:.7}
+.ctl{position:absolute;left:0;right:0;border-top:1.5px dashed var(--muted);z-index:1;pointer-events:none}
+.cx{grid-column:2;display:flex;margin-top:8px}
+.cx span{flex:1 1 0;min-width:0;display:flex;justify-content:center;white-space:nowrap}
+.cx.wrap span{display:block;white-space:normal;text-align:center;overflow-wrap:anywhere;padding:0 3px}
+@container (max-width:560px){.cx .w{visibility:hidden}.cg{height:220px}.many .cv b{display:none}}
+
+/* one band per row of data: it holds the columns, and the box that shows the numbers under the pointer */
+.cbs{position:absolute;inset:0;display:flex}
+.cb{flex:1 1 0;min-width:0;position:relative;display:flex;justify-content:center;gap:2px;outline:0;padding:0 2px}
+.cv{flex:0 1 24px;min-width:0;position:relative;transition:opacity .12s}
+.v-stacked .cv{flex-basis:30px}
+.caps .cv{flex-basis:46px}
+.cbs.dense .cb{gap:0;padding:0 .5px}
+.cv i{position:absolute;left:0;right:0;min-height:1px;background:var(--s);border-radius:4px 4px 0 0}
+.cv i.n{border-radius:0 0 4px 4px}
+.v-stacked .cv i{border-top:2px solid var(--csurf);background-clip:padding-box;border-radius:0}.v-stacked .cv i.e{border-top:0;border-radius:4px 4px 0 0}.v-stacked .cv i.n{border-top:0;border-bottom:2px solid var(--csurf)}.v-stacked .cv i.n.e{border-bottom:0;border-radius:0 0 4px 4px}
+.cv b,.cend{position:absolute;left:50%;transform:translateX(-50%);padding-bottom:4px;font-size:12px;font-weight:700;color:var(--strong);white-space:nowrap;font-variant-numeric:tabular-nums}
+.cv b.n{padding:4px 0 0}
+.cend{padding-bottom:9px;z-index:1;pointer-events:none}.cend.m{left:auto;right:0;transform:none}
+.v-column .cbs:hover .cb:not(:hover) .cv,.v-stacked .cbs:hover .cb:not(:hover) .cv{opacity:.45}
+
+/* lines */
+.cg svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.cg path{fill:none;stroke:var(--s);stroke-width:2.25;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.cg path.a{fill:var(--s);stroke:none;opacity:.13}
+.cb s{position:absolute;left:50%;width:9px;height:9px;margin:0 0 -4.5px -4.5px;border-radius:50%;background:var(--s);box-shadow:0 0 0 2px var(--csurf);opacity:0;text-decoration:none}
+.cb s.e,.cb:hover s,.cb:focus s{opacity:1}
+.v-line .cb:is(:hover,:focus)::before,.v-area .cb:is(:hover,:focus)::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:1px;background:var(--chk)}
+
+/* the numbers under the pointer (or the finger) */
+.ctip{display:none;position:absolute;z-index:5;top:-6px;left:50%;transform:translateX(-50%);min-width:130px;width:max-content;max-width:260px;padding:10px 13px;border-radius:12px;background:var(--pop);box-shadow:var(--pop-shadow);color:var(--ink);font-size:13px;pointer-events:none;gap:3px}
+.cb:hover .ctip,.cb:focus .ctip{display:grid}
+.cb.l .ctip{left:0;transform:none}.cb.r .ctip{left:auto;right:0;transform:none}
+.ctip>b{color:var(--strong);margin-bottom:2px}
+.ctip span{display:flex;align-items:center;gap:8px}
+.ctip span::before{content:"";width:9px;height:9px;border-radius:3px;background:var(--s,transparent);flex:none}
+.ctip em{font-style:normal;font-weight:700;margin-left:auto;padding-left:14px;color:var(--strong);font-variant-numeric:tabular-nums}
+
+/* donut */
+.cdn{display:grid;grid-template-columns:minmax(150px,230px) minmax(0,1fr);gap:18px 34px;align-items:center}
+.cring{position:relative}
+.cring svg{display:block;width:100%;transform:rotate(-90deg)}
+.cring circle{fill:none;stroke:var(--s);stroke-width:5.4;stroke-linecap:butt}
+.cring p{position:absolute;inset:0;margin:0;display:grid;place-content:center;text-align:center;font-size:12.5px;color:var(--muted)}
+.cring p b{font-size:21px;line-height:1.2;color:var(--strong);letter-spacing:-.01em}
+.v-donut .ckey{display:grid;gap:0;margin:0;font-size:14.5px;font-weight:500}
+.v-donut .ckey li{padding:8px 0;border-bottom:1px solid var(--line2)}.v-donut .ckey li:last-child{border-bottom:0}
+.v-donut .ckey span{flex:1;min-width:0;overflow-wrap:anywhere}
+.v-donut .ckey b{color:var(--strong);font-variant-numeric:tabular-nums}
+.v-donut .ckey em{font-style:normal;color:var(--muted);min-width:52px;text-align:right;font-variant-numeric:tabular-nums}
+.chart.v-donut:first-child .ckey{padding-right:0}.chart.v-donut:first-child{padding-top:30px}
+@container (max-width:460px){.cdn{grid-template-columns:minmax(0,1fr)}.cring{width:200px;margin:0 auto}}
+
+@media print{
+.cdata:not([open]){display:none!important}.cdata>summary,.ctip{display:none!important}
+section.ct{break-inside:avoid}.cg{height:200px}
+.cv i,.ckey li::before,.cb s,.cl,.cring circle,.cg path{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+@media (forced-colors:active){.cv i,.ckey li::before,.cb s{forced-color-adjust:none}}

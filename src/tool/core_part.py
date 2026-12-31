@@ -116,7 +116,7 @@ def _unknown_html(b, doc, assets):
                       for k in _carried(b, doc, assets)) + "</section>")
 
 
-def _render_block(b, doc, assets):
+def _render_block(b, doc, assets, bare=False):
     t = b["type"]
     if not _known(b):
         return _unknown_html(b, doc, assets)
@@ -157,7 +157,16 @@ def _render_block(b, doc, assets):
                        for row in rows[1:] if any(trim(x) for x in row))
         if not body:
             return ""
-        return _section(b, '<div class="scroll"><table><thead>' + head + "</thead><tbody>" + body + "</tbody></table></div>")
+        t_ = '<div class="scroll"><table><thead>' + head + "</thead><tbody>" + body + "</tbody></table></div>"
+        return t_ if bare else _section(b, t_)
+    if t == "chart":
+        c = _chart_html(b)
+        tt = trim(b["title"])
+        nt = trim(_s(b.get("note")))
+        if not c and not tt:
+            return ""
+        return ('<section class="ct" id="s-' + b["id"] + '">' + ("<h2>" + esc(tt) + "</h2>" if tt else "") + c + ('<p class="cnote">' + esc(nt) + "</p>" if nt else "")
+                + ('<details class="cdata"><summary>Data</summary>' + _render_block(dict(b, type="table"), doc, assets, True) + "</details>" if c else "") + "</section>")
     if t == "collapsible":
         d = "".join("<details><summary>" + esc(trim(it["summary"]) or "Details") + "</summary>" + "".join("<p>" + esc(trim(p)) + "</p>" for p in _paras(it["body"])) + "</details>"
                     for it in b["items"] if trim(it["summary"]) or trim(it["body"]))
@@ -597,12 +606,21 @@ def _js_json(obj):
     return s.replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
 
 
+def spec_of(doc):
+    """The feature level a reader needs for this content: 1.5, or 1.6 when there is a chart."""
+    if doc["meta"].get("as"):
+        return doc["meta"]["as"]
+    if doc["meta"].get("spec") and unknown_blocks(doc):
+        return doc["meta"]["spec"]
+    return SPEC if any(b["type"] == "chart" for t in doc["tabs"] for b in t["blocks"]) else "1.5"
+
+
 def data_block(doc, assets):
     meta = {}
     for id_, a in assets.items():
         meta[id_] = {"name": a["name"], "type": a["type"], "bytes": a["bytes"], "sha256": fingerprint(a)}
     m = doc["meta"]
-    head = {"format": "helix", "version": FORMAT_VERSION, "spec": m["spec"] if m.get("spec") and unknown_blocks(doc) else SPEC, "id": m["id"], "rev": prune(m["rev"])}
+    head = {"format": "helix", "version": FORMAT_VERSION, "spec": spec_of(doc), "id": m["id"], "rev": prune(m["rev"])}
     for k in ("created", "modified", "source"):
         if m.get(k):
             head[k] = m[k]
@@ -701,7 +719,7 @@ def render(doc, assets, today=None):
     return ('<!DOCTYPE html>\n<html lang="en" data-theme="' + th + '"' + (' data-view="present"' if slx and op.get("view") == "present" else "") + (" data-long" if sum(len(t["blocks"]) for t in doc["tabs"]) >= 60 else "") + '>\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
             + '<meta http-equiv="Content-Security-Policy" content="' + DOC_CSP + '">\n<meta name="generator" content="' + GENERATOR + '">\n'
             + "<title>" + esc(title) + "</title>\n" + ('<link rel="icon" href="data:' + lg["type"] + ";base64," + lg["b64"] + '">\n' if lg and lg["bytes"] <= ICON_MAX else "")
-            + '<script type="application/json" id="doc-source">' + source + "</script>\n<style>" + DOC_CSS + (SLIDE_CSS if slx else "") + tabcss + ("" if op.get("font") == "system" else DOC_FONT) + "</style>\n</head>\n<body>\n"
+            + '<script type="application/json" id="doc-source">' + source + "</script>\n<style>" + DOC_CSS + (SLIDE_CSS if slx else "") + (CHART_CSS if any(b["type"] == "chart" for t in doc["tabs"] for b in t["blocks"]) else "") + tabcss + ("" if op.get("font") == "system" else DOC_FONT) + "</style>\n</head>\n<body>\n"
             + ("" if op.get("progress") is False else '<div class="hxprog" aria-hidden="true"></div>\n') + "<main>\n"
             + h1 + bar + body + foot + (about_html(n_files > 0) if doc["options"]["about"] else "") + "</main>\n</body>\n</html>\n")
 
@@ -710,7 +728,7 @@ def render(doc, assets, today=None):
 # Loading: a port of the editor's loader. It accepts the JSON stored in a document
 # (and the older layouts) and returns a clean document plus its attachments.
 # ---------------------------------------------------------------------------
-_BLOCK_TYPES = ("heading", "text", "markdown", "images", "table", "collapsible", "checklist", "callout", "files", "stats", "cards", "sources",
+_BLOCK_TYPES = ("heading", "text", "markdown", "images", "table", "chart", "collapsible", "checklist", "callout", "files", "stats", "cards", "sources",
                 "steps", "flow", "bars", "compare", "copy", "quote", "slide")
 
 
@@ -1084,6 +1102,23 @@ def load_data(data, find, ids=None):
                         b["rows"] = [["Column 1"], [""]]
                     if len(b["rows"]) < 2:
                         b["rows"].append(["" for _ in b["rows"][0]])
+                if t == "chart":
+                    b["kind"] = s["kind"] if isinstance(s.get("kind"), str) and s["kind"] in CHARTS else "column"
+                    rows = list(s.get("rows")) if isinstance(s.get("rows"), list) else []
+                    if isinstance(s.get("columns"), list):
+                        rows.insert(0, s["columns"])
+                    rows = [r for r in rows if isinstance(r, list)]
+                    w = max([len(r) for r in rows] + [2])
+                    b["rows"] = [[_s(r[k]) if k < len(r) else "" for k in range(w)] for r in rows] or [["", ""], ["", ""]]
+                    if len(b["rows"]) < 2:
+                        b["rows"].append(["" for _ in b["rows"][0]])
+                    if s.get("values") is True:
+                        b["values"] = True
+                    tv = s.get("target") if isinstance(s.get("target"), dict) else {}
+                    if trim(_s(tv.get("value"))):
+                        b["target"] = {"value": _s(tv.get("value")), "label": _s(tv.get("label"))}
+                    if trim(_s(s.get("note"))):
+                        b["note"] = _s(s.get("note"))
             tab["blocks"].append(b)
     if not nd["tabs"]:
         nd["tabs"].append({"id": keep(""), "title": "", "blocks": []})

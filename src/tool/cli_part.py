@@ -251,6 +251,14 @@ def _ex_body(b, assets, paths):
             body = "\n\n".join(_ex_paras(it["body"]))
             out.append("**" + _ex_plain(trim(it["summary"]) or "Details") + "**" + ("\n\n" + body if body else ""))
         return "\n\n".join(out)
+    if t == "chart":
+        ct = _ex_body({"type": "table", "id": b["id"], "rows": b["rows"]}, assets, paths)
+        nb = trim(_s(b.get("note")))
+        if not ct:
+            return "*" + _ex_plain(nb) + "*" if nb else ""
+        tg = b.get("target")
+        return ("*" + CHARTS[b["kind"]] + " chart of these numbers" + (" (" + _ex_plain(trim(tg["label"]) or "Target") + " " + _ex_plain(trim(tg["value"])) + ")" if tg else "") + ":*\n\n" + ct
+                + ("\n\n*" + _ex_plain(nb) + "*" if nb else ""))
     if t == "table":
         rows = [r for r in b["rows"][1:] if any(trim(x) for x in r)]
         if not rows:
@@ -413,6 +421,12 @@ def spec_from_document(doc, assets, paths):
         elif t == "quote":
             o["text"] = b["text"]
             o["cite"] = b["cite"]
+        elif t == "chart":
+            o["kind"] = b["kind"]
+            o["rows"] = b["rows"]
+            for k in ("values", "target", "note"):
+                if k in b:
+                    o[k] = b[k]
         elif t == "table":
             o["rows"] = b["rows"]
         return o
@@ -655,6 +669,8 @@ def check_document(text):
         doc, assets, missing, bad, r, data = read_document(text)
     except ValueError as e:
         return [str(e)], notes
+    if data.get("spec") == OLDER:  # a copy for Helix 1.4 keeps saying so
+        doc["meta"]["as"] = OLDER
     others = [s for s in r.scripts if s.get("id") != "doc-source"]
     if others or len(r.scripts) != 1:
         problems.append("the file contains %d script element(s); only the data block is allowed" % len(r.scripts))
@@ -720,6 +736,131 @@ def check_document(text):
     return problems, notes
 
 
+# ---------------------------------------------------------------------------
+# 1.6: a copy for readers and apps that only know Helix 1.4. The editor makes the same copy.
+# ---------------------------------------------------------------------------
+OLDER = "1.4"
+
+
+def older_doc(doc, assets, next_id):
+    """(document, list of what changed). Slides become headings, charts tables; later settings are left out."""
+    d = copy.deepcopy(doc)
+    n = {"slide": 0, "chart": 0, "tone": 0, "logos": 0, "unk": 0}
+    for t in d["tabs"]:
+        out = []
+
+        def put(type_, **k):
+            b = {"id": next_id(), "type": type_}
+            if type_ != "heading":
+                b.update({"title": "", "half": False})
+            b.update(k)
+            out.append(b)
+        foot = ""
+        for b in t["blocks"] + [None]:
+            if b is None or b["type"] == "slide":
+                if foot:
+                    put("text", html=sanitize("<p>" + esc(foot) + "</p>"))
+                    foot = ""
+                if b is None:
+                    break
+                n["slide"] += 1
+                first = b["layout"] == "title" and trim(b["title"]) == trim(d["title"])
+                if not first and (trim(b["title"]) or trim(b["label"])):
+                    out.append({"id": b["id"], "type": "heading", "text": trim(b["title"]) or trim(b["label"])})
+                sub = "" if first and trim(b["subtitle"]) == trim(d["subtitle"]) else trim(b["subtitle"])
+                if sub:
+                    put("text", html=sanitize("<p>" + esc(sub) + "</p>"))
+                if trim(b["notes"]):
+                    put("collapsible", items=[{"summary": "Speaker notes", "body": trim(b["notes"])}])
+                foot = trim(b["foot"])
+                continue
+            if not _known(b):
+                n["unk"] += 1
+                continue
+            if b["type"] == "chart":
+                n["chart"] += 1
+                out.append({"id": b["id"], "type": "table", "title": b["title"], "half": b["half"], "rows": b["rows"]})
+                more = [trim(b["target"]["label"]) or "Target", trim(b["target"]["value"])] if b.get("target") else []
+                extra = [": ".join(more)] if more else []
+                if trim(_s(b.get("note"))):
+                    extra.append(trim(b["note"]))
+                if extra:
+                    put("text", html=sanitize("".join("<p>" + esc(x) + "</p>" for x in extra)))
+                continue
+            if b["type"] == "bars":
+                for it in b["items"]:
+                    if it.pop("tone", None) is not None:
+                        n["tone"] += 1
+            if b["type"] == "images" and b.pop("style", None) is not None:
+                n["logos"] += 1
+            out.append(b)
+        t["blocks"] = out
+    view = d["options"].pop("view", None)
+    lost = []
+
+    def say(k, one, many):
+        if n[k]:
+            lost.append("1 " + one if n[k] == 1 else str(n[k]) + " " + many)
+    say("slide", "slide became a heading with its content under it; its notes are in a section that opens on click", "slides became headings with their content under them; their notes are in sections that open on click")
+    say("chart", "chart became a table of its numbers", "charts became tables of their numbers")
+    say("tone", "bar lost its colour", "bars lost their colours")
+    say("logos", "row of logos became ordinary pictures", "rows of logos became ordinary pictures")
+    say("unk", "part made with a newer version was left out", "parts made with a newer version were left out")
+    if view:
+        lost.append("The file opens as a document, not as a presentation")
+    used = set([d["options"]["logo"]])
+    for _t, _i, b in _each_block(d):
+        if b["type"] == "images":
+            used.update(it["asset"] for it in b["items"])
+        if b["type"] == "files":
+            used.update(b["items"])
+    if d.get("ai"):
+        ids = known_ids(d)
+        for k in ("focus", "protect"):
+            if d["ai"].get(k):
+                d["ai"][k] = [x for x in d["ai"][k] if x in ids]
+        d["ai"] = prune(d["ai"]) or None
+    return d, dict((k, a) for k, a in assets.items() if k in used), lost
+
+
+def write_older(path, out=None, now=None):
+    text = open(path, encoding="utf-8").read()
+    problems, _notes = check_document(text)
+    if problems:
+        raise ValueError("%s was not copied: %s" % (path, problems[0]))
+    doc, assets, _missing, _bad, _r, _data = read_document(text)
+    m = doc["meta"]
+    ids = IdMaker(m["id"] + "/older/" + m["rev"]["hash"])
+    d, a, lost = older_doc(doc, assets, ids.next)
+    if not lost:
+        raise ValueError("%s already opens in Helix %s: it has nothing newer in it, so no copy is needed" % (path, OLDER))
+    stamp = now or now_iso()
+    d["meta"] = {"id": new_doc_id(), "rev": {"n": 1, "label": "1", "hash": content_hash(d, a), "parent": ""}, "created": stamp, "modified": stamp,
+                 "source": {"system": "helix", "ref": m["id"] + " v" + m["rev"]["label"]}, "spec": "", "as": OLDER,
+                 "log": [norm_entry({"rev": 1, "label": "1", "at": stamp, "by": "helix.py", "kind": "tool", "summary": "Copy for Helix " + OLDER + " of version " + m["rev"]["label"], "note": ". ".join(lost) + "."})]}
+    out = out or re.sub(r"(\.helix|\.hlx)?\.html?$", "", path, flags=re.I) + "_for-Helix-" + OLDER + ".helix.html"
+    with open(out, "w", encoding="utf-8", newline="") as fh:
+        fh.write(render(d, a))
+    return out, lost
+
+
+def _outline_json(obj):
+    """Readable, with one block or section per line: a long outline costs far fewer tokens that way."""
+    rows = []
+
+    def short(v, key=""):
+        if isinstance(v, dict):
+            return dict((k, short(x, k)) for k, x in v.items())
+        if isinstance(v, list):
+            if key in ("blocks", "sections", "assets") and all(isinstance(x, dict) for x in v):
+                rows.extend(json.dumps(x, ensure_ascii=False) for x in v)
+                return ["\0%d" % (len(rows) - len(v) + i) for i in range(len(v))]
+            return [short(x) for x in v]
+        return v
+    s = json.dumps(short(obj), ensure_ascii=False, indent=1)
+    return re.sub(r'"\\u0000([0-9]+)"', lambda m: rows[int(m.group(1))], s)
+
+
 def refresh(path, out=None):
     """1.5.1: draw the page again with this version's layout. The content, id, revision, hash and log stay as they are."""
     text = open(path, encoding="utf-8").read()
@@ -764,18 +905,23 @@ USAGE = """helix.py - build, unpack and check Helix documents (single-file, scri
   python helix.py refresh document.helix.html [more files...] [-o out.helix.html]
       Give a file made with an older version the current page layout (phone tabs, speed, slide controls). Its content,
       version and fingerprint stay the same. Without -o the file itself is updated.
+  python helix.py older document.helix.html [-o out.helix.html]
+      Write a separate copy that Helix 1.4 can open and edit, and list what changed in it (slides, charts, bar colours).
   python helix.py md notes.md
       Print the HTML that a Markdown block would produce for this file.
 
 Working in small pieces (for AI assistants; output is JSON):
-  python helix.py outline document.helix.html
-      Id, revision, AI Notes, recent log and an outline of every block. Reads only the data block, never attachments.
-  python helix.py get document.helix.html ID [ID...] [--focus] [--md]
+  python helix.py outline document.helix.html [--tab ID] [--full]
+      Id, revision, AI Notes, recent log and an outline. Reads only the data block, never attachments. A long document
+      (60 blocks or more) lists its sections; --tab lists every block of one tab, --full of all of them.
+  python helix.py get document.helix.html ID [ID...] [--focus] [--section] [--md]
       The full content of the blocks or tabs named (or the AI Notes focus), with the base hash a patch needs.
+      --section: a heading or slide brings everything under it.
   python helix.py asset document.helix.html ID output-file
       Write one attachment to a file after checking its fingerprint.
   python helix.py patch document.helix.html patch.json [-o out.helix.html] [--allow-protected] [--force] [--as-human]
-      Apply targeted changes by id. Refuses stale bases and protected sections; writes Name_vX.Y.helix.html.
+      Apply targeted changes by id: whole blocks, single items and cells, or a few words. Refuses stale bases and
+      protected sections; writes Name_vX.Y.helix.html.
   python helix.py diff old.helix.html new.helix.html [--brief]
       What changed between two revisions, block by block.
   python helix.py check document.helix.html --json
@@ -807,6 +953,14 @@ def main(argv):
                 return 2
             opts[k] = rest[i + 1]
             del rest[i:i + 2]
+    tabs = []
+    while "--tab" in rest:
+        i = rest.index("--tab")
+        if i + 1 >= len(rest):
+            print("PROBLEM: --tab needs a tab id")
+            return 2
+        tabs.append(rest[i + 1])
+        del rest[i:i + 2]
     args = [a for a in rest if not a.startswith("--")]
     flags = [a for a in rest if a.startswith("--")]
 
@@ -843,6 +997,12 @@ def main(argv):
             for p in args:
                 print("OK: " + refresh(p, opts.get("-o")))
             return 0
+        if cmd == "older" and len(args) == 1:
+            out, lost = write_older(args[0], opts.get("-o"), opts.get("--now"))
+            for x in lost:
+                print("CHANGED: " + x)
+            print("OK: wrote %s, a copy for Helix %s. The original is unchanged." % (out, OLDER))
+            return 0
         if cmd == "check" and len(args) == 1 and "--json" in flags:
             problems, notes = check_document(open(args[0], encoding="utf-8").read())
             emit({"ok": not problems, "problems": problems, "notes": notes})
@@ -852,10 +1012,10 @@ def main(argv):
             emit(res)
             return 0 if res["match"] and res["canonical"] else 1
         if cmd == "outline" and len(args) == 1:
-            emit(outline(args[0]))
+            sys.stdout.write(_outline_json(outline(args[0], tabs, "--full" in flags)) + "\n")
             return 0
         if cmd == "get" and len(args) >= 1:
-            res = get_blocks(args[0], args[1:], "--focus" in flags, "--md" in flags)
+            res = get_blocks(args[0], args[1:], "--focus" in flags, "--md" in flags, "--section" in flags)
             if isinstance(res, str):
                 sys.stdout.write(res)
             else:

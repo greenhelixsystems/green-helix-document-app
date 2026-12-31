@@ -66,7 +66,7 @@ with sync_playwright() as p:
     check("the Add row is one line: four common blocks and More blocks (since 1.3)", len(tops) == 1 and len(labels) == 5, (tops, len(labels)))
     page.click("#btn-more")
     kinds = page.locator("#pick-list [data-pick]").evaluate_all("els=>els.map(e=>e.dataset.pick)")
-    check("the More blocks picker lists every block type once, in six categories", len(kinds) == 19 and len(set(kinds)) == 19 and page.locator("#pick-list h3").count() == 6, kinds)
+    check("the More blocks picker lists every block type once, in six categories", len(kinds) == 20 and len(set(kinds)) == 20 and page.locator("#pick-list h3").count() == 6, kinds)
     page.fill("#pick-q", "timeline")
     check("searching the picker narrows the list", page.locator("#pick-list [data-pick]").evaluate_all("els=>els.map(e=>e.dataset.pick)") == ["steps"])
     page.keyboard.press("Escape")

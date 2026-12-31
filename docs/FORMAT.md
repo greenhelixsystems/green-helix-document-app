@@ -1,6 +1,6 @@
 # The Helix document format
 
-*Version 1 (Helix 1.5), a plain-language draft. The reference implementation is [`tools/helix.py`](../tools/helix.py); the most detailed description is section 12 of [`guide/HELIX-guide.md`](../guide/HELIX-guide.md). This text is licensed CC BY 4.0.*
+*Version 1 (Helix 1.6), a plain-language draft. The reference implementation is [`tools/helix.py`](../tools/helix.py); the most detailed description is section 12 of [`guide/HELIX-guide.md`](../guide/HELIX-guide.md). This text is licensed CC BY 4.0.*
 
 ## Goal
 
@@ -42,7 +42,7 @@ JSON with these top-level keys:
 |---|---|
 | `format` | `"helix"` (older files: `"hlx"`) |
 | `version` | `1` |
-| `spec` | `"1.5"`: the feature level. Absent in 1.0 files. |
+| `spec` | The lowest Helix version that understands the content: `"1.6"` with a `chart` block, otherwise `"1.5"`. Absent in 1.0 files. |
 | `id` | The document's permanent identity, kept across revisions |
 | `rev` | `n` (revision count), `label` (the version people see: `1`, `1.1`, `2`), `hash` (SHA-256 of the content), `parent` (the previous revision's hash) |
 | `created`, `modified` | UTC times, `YYYY-MM-DDTHH:MM:SSZ` |
@@ -60,6 +60,8 @@ Keys appear in this order and empty values are left out, so the identity and the
 Block types: `heading`, `text`, `markdown`, `callout`, `checklist`, `table`, `collapsible`, `images`, `files`, and since 1.2 `stats` (stat tiles), `cards` (numbered or plain cards with coloured tags) and `sources` (title, link, date accessed, group, note), and since 1.3 `steps` (a timeline), `flow` (boxes joined by arrows), `bars` (a bar comparison), `compare` (side-by-side columns), `copy` (copy-ready text) and `quote`, and since 1.5 `slide`. Since 1.3 a card may also carry a `mark` and a `tone`, and a cards block `grid`. Since 1.5 a bar may carry a `tone` and an images block a `style` (`logos`). Callout tones are `note`, `important`, `warning`, `danger` and `success`. A table cell written as `[[Label|tone]]` shows as a status chip. The exact fields of each are in the guide (section 4 and section 12).
 
 **Rich text (1.4).** The `html` of a text block keeps `<p>`, `<br>`, `<strong>`, `<em>`, `<a href>`, `<ul>`, `<ol>`, `<li>` and, since 1.4, `<h3>`, `<h4>`, `<blockquote>` and `<code>`; everything else is reduced to its text (guide section 7).
+
+**Charts (1.6).** A `chart` block holds `kind` (`column`, `stacked`, `line`, `area`, `donut`) and `rows` of strings: the first row names the series, the first column names the points. Optional: `values` (`true` writes the numbers on the chart), `target` (`{"value", "label"}`, a dashed line) and `note`. The page draws it as HTML and SVG from those numbers, with a Data button that opens them as a table. There is no picture and no script.
 
 **Slides (1.5).** A `slide` block (`layout`, `label`, `title`, `subtitle`, `foot`, `notes`) starts a slide; the blocks after it, up to the next `slide`, are its content. A file with slides can be read as a document or presented one 16:9 slide per screen, switched with links alone: the present view applies while a slide (`#slide-N`) is the link target, or when the file opens with `<html data-view="present">` (from `options.view`) and no link target. The slide stylesheet is added only to files with slides. Printing while presenting gives one 16:9 page per slide in the current theme. Guide section 5 (*Presentations*) and section 12 have the details.
 
@@ -106,4 +108,4 @@ The **Revision Log** button shows each revision: who made it, what it changed an
 
 ## Stability
 
-Version 1 is the first public version. Additions that old readers can safely ignore raise `spec` (1.1 added identity, revisions and AI Notes; 1.2 added report blocks and title-area settings; 1.3 added the design-standard stylesheet, themes, the embedded font, contents beside the page and six blocks; 1.4 added headings, quotes and inline code to text blocks; 1.5 added slides, bar colours and logo rows). Software must keep a block whose type it does not know: write it back unchanged, in place, with the files it uses, and leave `spec` at the higher number while such a block is present. The editor and `helix.py` do this since 1.5.1; earlier versions dropped such blocks. Unknown settings inside a known block are not kept, so software should warn before saving a file whose `spec` is higher than its own. Changes that old readers cannot understand will increase `version`; software must not save over a file whose `version` it does not know. The editor keeps reading earlier versions. Software older than 1.1 does not know the 1.1 fields and drops them if it saves a 1.1 file.
+Version 1 is the first public version. Additions that old readers can safely ignore raise `spec` (1.1 added identity, revisions and AI Notes; 1.2 added report blocks and title-area settings; 1.3 added the design-standard stylesheet, themes, the embedded font, contents beside the page and six blocks; 1.4 added headings, quotes and inline code to text blocks; 1.5 added slides, bar colours and logo rows; 1.6 added charts). Software must keep a block whose type it does not know: write it back unchanged, in place, with the files it uses, and leave `spec` at the higher number while such a block is present. The editor and `helix.py` do this since 1.5.1; earlier versions dropped such blocks. Unknown settings inside a known block are not kept, so software should warn before saving a file whose `spec` is higher than its own. Changes that old readers cannot understand will increase `version`; software must not save over a file whose `version` it does not know. The editor keeps reading earlier versions. Software older than 1.1 does not know the 1.1 fields and drops them if it saves a 1.1 file.

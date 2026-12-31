@@ -75,6 +75,12 @@ cases = [
           {"id": "a3b4c5d6e7f8i", "type": "slide", "layout": "content", "label": "Last season", "title": "In numbers", "subtitle": "", "foot": "Sign-in sheet", "notes": ""},
           {"id": "a4b5c6d7e8f9j", "type": "bars", "title": "", "half": False, "items": [{"label": "May", "value": "720 h", "note": "", "tone": "good"}, {"label": "July", "value": "410 h", "note": ""}]},
           {"id": "a5b6c7d8e9f0k", "type": "images", "title": "", "half": False, "items": [{"asset": "a9z8y7x6w5v4u", "caption": "Partner"}], "style": "logos"}]}]}),
+    ("1.6 chart", "Two charts: one with every field, one with only the required ones. Cells are strings as typed. values, target and note appear only when used.",
+     {"title": "Charts", "subtitle": "", "assets": {}, "options": dict(OPT, toc=True),
+      "tabs": [{"id": "a1b2c3d4e5f6g", "title": "", "blocks": [
+          {"id": "a2b3c4d5e6f7h", "type": "chart", "title": "Earnings", "half": False, "kind": "line", "rows": [["Year", "With the team"], ["2027", "$42,000"], ["2028", "$115,000"]],
+           "values": True, "target": {"value": "$250,000", "label": "Target"}, "note": "Illustrative."},
+          {"id": "a3b4c5d6e7f8i", "type": "chart", "title": "", "half": True, "kind": "donut", "rows": [["Holding", "Share"], ["Equity", "60%"], ["Bonds", "40%"]]}]}]}),
 ]
 
 vectors = []

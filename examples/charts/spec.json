@@ -1,0 +1,456 @@
+{
+ "id": "hx-c4a71e5b0d9f3862",
+ "title": "The garden year in charts",
+ "subtitle": "What we grew, what it cost and who came",
+ "options": {
+  "eyebrow": "Example data • 2026",
+  "facts": [
+   "All numbers are invented",
+   "Press Data beside a chart to see them"
+  ]
+ },
+ "ai": {
+  "notes": "## Purpose\n\nShows the Chart block. To update a chart, change its rows: `set_item` with the row's first cell as the match."
+ },
+ "tabs": [
+  {
+   "id": "atabcharts01",
+   "title": "",
+   "blocks": [
+    {
+     "id": "astats000001",
+     "type": "stats",
+     "title": "At a glance",
+     "items": [
+      {
+       "value": "1.3 t",
+       "label": "Food harvested",
+       "note": "Beds and greenhouse"
+      },
+      {
+       "value": "$8,940",
+       "label": "Spent",
+       "note": "Under the $9,500 budget"
+      },
+      {
+       "value": "312",
+       "label": "Visitors in the best week",
+       "note": "Open day"
+      }
+     ]
+    },
+    {
+     "id": "ahead0000001",
+     "type": "heading",
+     "text": "Growing"
+    },
+    {
+     "id": "achart000001",
+     "type": "chart",
+     "title": "The beds peak in July, the greenhouse never stops",
+     "kind": "line",
+     "rows": [
+      [
+       "Month",
+       "Beds",
+       "Greenhouse"
+      ],
+      [
+       "Jan",
+       "0 kg",
+       "18 kg"
+      ],
+      [
+       "Feb",
+       "0 kg",
+       "21 kg"
+      ],
+      [
+       "Mar",
+       "12 kg",
+       "34 kg"
+      ],
+      [
+       "Apr",
+       "38 kg",
+       "46 kg"
+      ],
+      [
+       "May",
+       "96 kg",
+       "52 kg"
+      ],
+      [
+       "Jun",
+       "142 kg",
+       "60 kg"
+      ],
+      [
+       "Jul",
+       "188 kg",
+       "58 kg"
+      ],
+      [
+       "Aug",
+       "176 kg",
+       "55 kg"
+      ],
+      [
+       "Sep",
+       "121 kg",
+       "49 kg"
+      ],
+      [
+       "Oct",
+       "64 kg",
+       "41 kg"
+      ],
+      [
+       "Nov",
+       "14 kg",
+       "30 kg"
+      ],
+      [
+       "Dec",
+       "0 kg",
+       "22 kg"
+      ]
+     ],
+     "note": "Weighed at the shed each Saturday."
+    },
+    {
+     "id": "achart000002",
+     "type": "chart",
+     "title": "Harvest by season",
+     "half": true,
+     "kind": "column",
+     "rows": [
+      [
+       "Season",
+       "2025",
+       "2026"
+      ],
+      [
+       "Spring",
+       "190 kg",
+       "278 kg"
+      ],
+      [
+       "Summer",
+       "610 kg",
+       "679 kg"
+      ],
+      [
+       "Autumn",
+       "240 kg",
+       "319 kg"
+      ]
+     ],
+     "values": true
+    },
+    {
+     "id": "achart000003",
+     "type": "chart",
+     "title": "Where the food went",
+     "half": true,
+     "kind": "donut",
+     "rows": [
+      [
+       "Where",
+       "Harvest"
+      ],
+      [
+       "Plot holders",
+       "720 kg"
+      ],
+      [
+       "Food bank",
+       "310 kg"
+      ],
+      [
+       "Open day",
+       "95 kg"
+      ],
+      [
+       "School lunches",
+       "130 kg"
+      ],
+      [
+       "Compost",
+       "42 kg"
+      ]
+     ]
+    },
+    {
+     "id": "ahead0000002",
+     "type": "heading",
+     "text": "Money and people"
+    },
+    {
+     "id": "achart000004",
+     "type": "chart",
+     "title": "Spending stayed under budget every quarter",
+     "kind": "stacked",
+     "rows": [
+      [
+       "Quarter",
+       "Soil and seed",
+       "Water",
+       "Tools"
+      ],
+      [
+       "Q1",
+       "$1,250",
+       "$180",
+       "$640"
+      ],
+      [
+       "Q2",
+       "$980",
+       "$420",
+       "$310"
+      ],
+      [
+       "Q3",
+       "$460",
+       "$1,180",
+       "$220"
+      ],
+      [
+       "Q4",
+       "$1,320",
+       "$260",
+       "$1,720"
+      ]
+     ],
+     "target": {
+      "value": "$3,400",
+      "label": "Budget per quarter"
+     },
+     "values": true
+    },
+    {
+     "id": "achart000005",
+     "type": "chart",
+     "title": "Visitors each week",
+     "kind": "area",
+     "rows": [
+      [
+       "Week",
+       "Visitors"
+      ],
+      [
+       "Week 1",
+       "12"
+      ],
+      [
+       "Week 2",
+       "14"
+      ],
+      [
+       "Week 3",
+       "11"
+      ],
+      [
+       "Week 4",
+       "18"
+      ],
+      [
+       "Week 5",
+       "22"
+      ],
+      [
+       "Week 6",
+       "25"
+      ],
+      [
+       "Week 7",
+       "31"
+      ],
+      [
+       "Week 8",
+       "38"
+      ],
+      [
+       "Week 9",
+       "42"
+      ],
+      [
+       "Week 10",
+       "55"
+      ],
+      [
+       "Week 11",
+       "61"
+      ],
+      [
+       "Week 12",
+       "72"
+      ],
+      [
+       "Week 13",
+       "80"
+      ],
+      [
+       "Week 14",
+       "96"
+      ],
+      [
+       "Week 15",
+       "104"
+      ],
+      [
+       "Week 16",
+       "118"
+      ],
+      [
+       "Week 17",
+       "131"
+      ],
+      [
+       "Week 18",
+       "140"
+      ],
+      [
+       "Week 19",
+       "152"
+      ],
+      [
+       "Week 20",
+       "163"
+      ],
+      [
+       "Week 21",
+       "171"
+      ],
+      [
+       "Week 22",
+       "312"
+      ],
+      [
+       "Week 23",
+       "198"
+      ],
+      [
+       "Week 24",
+       "186"
+      ],
+      [
+       "Week 25",
+       "179"
+      ],
+      [
+       "Week 26",
+       "170"
+      ],
+      [
+       "Week 27",
+       "158"
+      ],
+      [
+       "Week 28",
+       "149"
+      ],
+      [
+       "Week 29",
+       "151"
+      ],
+      [
+       "Week 30",
+       "146"
+      ],
+      [
+       "Week 31",
+       "138"
+      ],
+      [
+       "Week 32",
+       "120"
+      ],
+      [
+       "Week 33",
+       "112"
+      ],
+      [
+       "Week 34",
+       "104"
+      ],
+      [
+       "Week 35",
+       "95"
+      ],
+      [
+       "Week 36",
+       "83"
+      ],
+      [
+       "Week 37",
+       "71"
+      ],
+      [
+       "Week 38",
+       "66"
+      ],
+      [
+       "Week 39",
+       "52"
+      ],
+      [
+       "Week 40",
+       "44"
+      ],
+      [
+       "Week 41",
+       "37"
+      ],
+      [
+       "Week 42",
+       "31"
+      ],
+      [
+       "Week 43",
+       "28"
+      ],
+      [
+       "Week 44",
+       "22"
+      ],
+      [
+       "Week 45",
+       "19"
+      ],
+      [
+       "Week 46",
+       "16"
+      ],
+      [
+       "Week 47",
+       "14"
+      ],
+      [
+       "Week 48",
+       "15"
+      ],
+      [
+       "Week 49",
+       "11"
+      ],
+      [
+       "Week 50",
+       "9"
+      ],
+      [
+       "Week 51",
+       "8"
+      ],
+      [
+       "Week 52",
+       "7"
+      ]
+     ],
+     "note": "The peak is the open day in week 22."
+    }
+   ]
+  }
+ ]
+}

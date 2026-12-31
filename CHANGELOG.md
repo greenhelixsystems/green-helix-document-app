@@ -2,6 +2,43 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [semantic versioning](https://semver.org/).
 
+## [1.6.0] - 2026-12-31
+
+Making things. The editor now shows the finished page and lets you edit on it, charts are blocks instead of pictures, and presentations can use a second screen. Files without charts are the same as in 1.5 and still say `"spec": "1.5"`.
+
+### Edit on the page
+- **Page view** is the new way in on a computer: the finished page, exactly as it will be saved. Click any text and type. Tab moves to the next piece of text.
+- The selected block has a **toolbar** (move, half width, colours, add a row, a card, a bar) and its fields in a **side panel**. With nothing selected, the panel holds the document's title, tabs, AI Notes and Revision Log.
+- Drag a block by its dots, drag the end of a bar to change its value, click a box to tick it, drop pictures and files where you want them, and paste text or cells in place. Slides are shown as slides, one under the other.
+- **Blocks view** shows the same document as before, as a list of forms. The choice is remembered. Phones open in Blocks view.
+- Markdown with code, tables or other parts that would not survive being edited as formatted text is edited as text in the panel instead.
+- New blocks start with example content to type over in Page view.
+
+### Charts
+- **Chart block:** columns, stacked columns, lines, an area or a donut, up to six series, with an optional target line, numbers on the chart and a note. It is drawn as HTML and SVG from its rows: no script and no picture. Pointing at a place shows its numbers.
+- **Data button:** the page shows only the chart; Data opens the numbers under it (over it on a slide). Print shows the chart alone.
+- In the editor the chart and its numbers sit side by side. Paste cells from Excel or Google Sheets, open a CSV file, swap rows and series, or turn a table into a chart and back. `$`, `%`, `K`, `M` and bracketed losses are understood.
+- The series colours were checked for colour-blind readers on all three themes.
+
+### Presenting
+- **Present** in the editor shows the slides full screen, from the selected slide, with the file's own controls and Notes button.
+- With a second screen connected, **Use second screen** puts the slides there and opens a window here with the notes, this slide, the next one and a timer. Chrome and Edge place both windows after asking once; elsewhere the notes open in a window of their own.
+
+### For AI assistants
+- **Smaller patches:** `replace_text`, `set_item`, `insert_item`, `delete_item` and `move_item` change a few words, one list item or one table row without sending the block again.
+- **Shorter outline:** for a document of 60 blocks or more, `outline` lists sections instead of every block. For one 1,007-block document that is 14 KB instead of 221 KB. `--tab ID` opens one tab, `--full` everything. `get --section` reads a heading with everything under it.
+- The guide has a section on charts, and tells assistants to use a Chart block instead of a picture of a chart.
+
+### For readers and apps on older versions
+- **Save a copy for Helix 1.4** (Options, or `helix.py older`) writes a separate copy with slides as headings and charts as tables, after listing what changes. The original is not touched.
+- `spec` is now the lowest version that understands the content (`1.5`, or `1.6` with a chart), so older software is not warned about files it can read. 1.5.1 keeps a chart it does not know and says so.
+
+### For apps that write or host Helix files
+- New block type `chart` (`kind`, `rows`, and when used `values`, `target`, `note`); the stylesheet `CHART_CSS` follows `SLIDE_CSS` when a file has one. The page may now contain `<svg>` with `<path>` and `<circle>`, and `style` with `bottom`, `top`, `height` and `width` in percent (guide section 12).
+- In a host's frame the editor stays in Blocks view. A `view` message switches to Page view, which fills the frame and sends no heights. `ready` now carries `spec` and `views`.
+- New page [`docs/OS-BOUNDARY.md`](docs/OS-BOUNDARY.md): what the editor does and what a host does.
+- `python tests/run_all.py --report results.md` writes a record of a test run. New suites `test_v16_page.py` and `test_v16_tool.py`, and the example `examples/charts/`.
+
 ## [1.5.1] - 2026-12-31
 
 Fixes. The content format is unchanged: the data block still says `"spec": "1.5"`, and every file keeps its content, version and fingerprint. The page around the data is laid out differently, so files get these fixes when they are next saved, or with `helix.py refresh`.

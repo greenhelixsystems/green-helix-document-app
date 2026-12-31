@@ -104,6 +104,25 @@ P .logos figure{flex-direction:row;gap:calc(var(--u) * .9)}
 P .gallery.logos figure img,P .gallery.logos.one figure img{height:calc(var(--u) * 3.4);width:auto;border-radius:calc(var(--u) * .5);object-fit:contain}
 P .logos figcaption{font-size:calc(var(--u) * 1.65);margin:0}
 P .zoom[open] summary img,P .gallery.one .zoom[open] summary img{width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;border-radius:0}
+/* charts */
+P .chart{font-size:calc(var(--u) * 1.2)}
+P .sb section.ct>h2{padding-right:calc(var(--u) * 9)}
+P .cg{height:calc(var(--u) * 25)}
+.l-media .sb:has(>section.ct:first-child){grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+P .l-image .cg,P .l-media .cg{height:calc(var(--u) * 28)}
+P .sb:has(>section:nth-child(2):not(.ct)) .cg{height:calc(var(--u) * 17)}
+P .l-media .sb:has(>section:nth-child(2)) .cg,P .l-split .sb:has(>section:nth-child(2)) .cg{height:calc(var(--u) * 24)}
+P .ckey{font-size:calc(var(--u) * 1.35);gap:calc(var(--u) * .5) calc(var(--u) * 1.8);margin:0 0 calc(var(--u) * 1.1)}
+P .cv{flex-basis:calc(var(--u) * 2.6)}P .v-stacked .cv{flex-basis:calc(var(--u) * 3.2)}P .caps .cv{flex-basis:calc(var(--u) * 5)}
+P .cv b,P .cend{font-size:calc(var(--u) * 1.25)}
+P .cnote{font-size:calc(var(--u) * 1.15);margin-top:calc(var(--u) * .8)}
+P .ctip{font-size:calc(var(--u) * 1.25)}
+P .cdn{grid-template-columns:calc(var(--u) * 25) minmax(0,1fr);gap:calc(var(--u) * 4)}
+P .l-media .cdn,P .l-split .cdn{grid-template-columns:calc(var(--u) * 15) minmax(0,1fr);gap:calc(var(--u) * 2)}
+P .cring p{font-size:calc(var(--u) * 1.2)}P .cring p b{font-size:calc(var(--u) * 2.4)}
+P .v-donut .ckey{font-size:calc(var(--u) * 1.5)}P .v-donut .ckey li{padding:calc(var(--u) * .75) 0}P .v-donut .ckey em{min-width:calc(var(--u) * 5)}
+P .cdata>summary{right:0;top:0;font-size:calc(var(--u) * 1.05);min-height:0;padding:calc(var(--u) * .45) calc(var(--u) * 1.1)}
+P .cdata>.scroll{position:absolute;inset:calc(var(--u) * 3.6) 0 0 0;margin:0;z-index:6;overflow:auto;background:var(--pop)!important;box-shadow:var(--pop-shadow);border:0}
 /* copy-ready text, quotes, callouts */
 P .copy pre{font-size:calc(var(--u) * 1.75);line-height:1.5;padding:calc(var(--u) * 1.6) calc(var(--u) * 1.9);border-radius:calc(var(--u) * 1.1)}
 P .cph{font-size:calc(var(--u) * 1.15);margin-top:calc(var(--u) * .6)}
