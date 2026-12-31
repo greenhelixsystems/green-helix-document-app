@@ -41,6 +41,9 @@
 .pg-page #pgpanel{display:block;position:fixed;right:14px;bottom:14px;z-index:9;border-radius:999px;padding:12px 20px;background:var(--accent);color:var(--accent-ink);border:0;box-shadow:0 6px 24px rgba(0,0,0,.4)}
 .pg-sheet #pgpanel{bottom:calc(52vh + 10px)}
 }
+/* in a host's frame there is no side panel: the page takes the whole width, and Blocks view has the fields */
+.embed .pg-page #pgwrap{grid-template-columns:minmax(0,1fr)}.embed #pgside,.embed #pgpanel{display:none!important}
+.block{transition:box-shadow .3s}.block.here{box-shadow:0 0 0 2px var(--accent)}
 /* chart form */
 .chartpv{display:block;margin:0 0 12px}
 .kinds{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.kinds button[aria-pressed=true]{background:var(--accent-bg);border-color:var(--accent);color:var(--accent-text)}

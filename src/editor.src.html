@@ -212,7 +212,10 @@ textarea.copyarea{min-height:160px}
 #draftbar{max-width:900px;margin:0 auto 10px;padding:8px 14px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;border-radius:14px;background:var(--warn-bg);color:var(--ink);font-size:14px}
 #draftbar[hidden]{display:none}#draftbar span{flex:1 1 260px}
 /* embedded in the Dashboard: the Dashboard owns scrolling, saving and the theme */
-html.embed{overflow:hidden}html.embed body{display:flow-root;height:auto}html.embed .bar{position:static}html.embed .promo{display:none}
+html.embed{overflow:hidden}html.embed body{display:flow-root;height:auto}html.embed .bar{position:static}
+/* the host asked for editing inside a frame of fixed height: Blocks view scrolls here, under its own bar */
+html.embed.fit:has(body:not(.previewing)){overflow-y:auto}html.embed.fit body:not(.previewing) .bar{position:sticky}html.embed.fit .bar-in{max-width:none}html.embed.fit .meter{flex:1 1 150px;min-width:140px;max-width:300px}
+html.embed .promo{display:none}
 html.embed :is(.bar-in,body>main,#options,#notice){max-width:1200px}html.embed #embedded-preview[hidden]{display:none}
 html.embed :is(.scroll,#blocks,.erow,.block,.rich){min-width:0;max-width:100%}html.embed .rich{overflow-wrap:anywhere}
 #welcome{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin:0 0 18px;padding:22px 24px;border-radius:18px;border:2px dashed var(--accent);background:var(--accent-bg)}
@@ -2737,7 +2740,7 @@ function wordCount(){var n=(doc.title+' '+doc.subtitle).split(/\s+/).filter(Bool
 var EMBED=null;
 function embedReply(type,data){var m={bridge:'green-helix-editor',channel:EMBED?EMBED.channel:'',type:type};for(var k in data)m[k]=data[k];window.parent.postMessage(m,'*');}
 function embedMeasure(){
-  if(!EMBED||!EMBED.loaded||EMBED.frame||(pageView()&&!previewing))return;
+  if(!EMBED||!EMBED.loaded||EMBED.frame||((pageView()||EMBED.fit)&&!previewing))return;
   EMBED.frame=requestAnimationFrame(function(){EMBED.frame=0;if(!document.documentElement.clientWidth)return;
     var hgt=Math.ceil(document.body.getBoundingClientRect().height);if(hgt>0&&hgt!==EMBED.height){EMBED.height=hgt;embedReply('height',{height:hgt});}});
 }
@@ -2768,7 +2771,7 @@ function embedCss(){
   var css=DOC_CSS+(slideList()?SLIDE_CSS.split(PRES).join(':host(.hx-no-present)'):'')+CHART_CSS;
   return css.replace(/:root,:root:has\(#hx-th-green:checked\)\{/,':host{').replace(/:root\[data-theme=(dark|light)\],:root:has\(#hx-th-\w+:checked\)\{/g,':host([data-theme=$1]){')
     .replace(/html:root/g,':host').replace(/:root/g,':host').replace(/(^|[}{,])html\{/g,'$1:host{').replace(/(^|[}{,])body\{/g,'$1:host{').replace(/:target/g,'[data-preview-target]')
-    +tabcss+':host{display:flow-root;background:var(--ground)}main{padding:24px 16px 40px}.tabbar,.chaps,.toc{position:static;background:none}.tr,.cr{height:1px}.panel,.ch{animation:none!important}.hxprog,.thsw,.hxedit,.hxfl,.hxph{display:none!important}'
+    +tabcss+':host{display:flow-root;background:var(--ground)}main{padding:24px 16px 40px}.tabbar,.chaps,.toc{position:static;background:none}.tabbar::before,.chaps::before{display:none}.tr,.cr{height:1px}.panel,.ch{animation:none!important}.hxprog,.thsw,.hxedit,.hxfl,.hxph{display:none!important}'
     +'.zoom[open] summary img{position:static;width:100%;height:auto;max-height:none;background:none;padding:0}';
 }
 var PRES=':root:is(:has(.sl:target),:not(:has(:target)):is([data-view=present]:not(:has(.hxfl:checked)),:not([data-view=present]):has(.hxfl:checked)))';
@@ -2821,13 +2824,17 @@ function embedMessage(e){
   try{
     if(v.type==='theme'&&has(THEMES,v.theme)){EMBED.theme=v.theme;document.documentElement.setAttribute('data-theme',v.theme);if(previewing)embedPreview(true);}
     if(v.type==='load'){
+      /* the host loads the new revision after a save: the same document stays at the same tab and place */
+      var was=EMBED.loaded&&!previewing&&meta.id===v.bundle.document.id?{tab:doc.tabs[cur]&&doc.tabs[cur].id,sel:PG.sel,page:PG.scroll.scrollTop,blocks:document.scrollingElement.scrollTop}:null;
       embedReceive(v.bundle);EMBED.accepted=contentHash(doc,assets);EMBED.pending='';
+      if(was)cur=Math.max(0,doc.tabs.findIndex(function(t){return t.id===was.tab;}));
       dirty=false;resetHistory();syncChrome();render();
       if(typeof v.preview==='boolean')embedPreview(v.preview);else if(previewing)embedPreview(true);
+      if(was&&!previewing){if(pageView()){if(was.sel&&was.sel!=='@top'&&pgIdx(was.sel)>=0)pgSelect(was.sel);PG.scroll.scrollTop=was.page;}else document.scrollingElement.scrollTop=was.blocks;}
       EMBED.loaded=true;EMBED.height=0;embedMeasure();embedReply('loaded',{});
     }
     if(v.type==='preview'&&EMBED.loaded)embedPreview(v.value===true);
-    if(v.type==='view'&&(v.value==='page'||v.value==='blocks')){var shown=previewing;if(shown)embedPreview(false);pgMode(v.value);if(shown)embedPreview(true);EMBED.height=0;embedMeasure();}
+    if(v.type==='view'&&(v.value==='page'||v.value==='blocks')){var shown=previewing;if(shown)embedPreview(false);EMBED.fit=v.scroll==='frame';document.documentElement.classList.toggle('fit',EMBED.fit);if(PG.mode!==v.value){EMBED.asked=true;try{pgMode(v.value);}finally{EMBED.asked=false;}}if(shown)embedPreview(true);EMBED.height=0;embedMeasure();}
     if(v.type==='save'&&EMBED.loaded)embedSave();
     if(v.type==='render')embedReply('rendered',{html:embedRender(v.bundle),requestId:v.requestId});
     if(v.type==='saved'||(v.type==='revision'&&EMBED.loaded)){

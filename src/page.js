@@ -49,6 +49,7 @@ function pgStart(){
   r.addEventListener('keydown',pgKey);
   PG.scroll.addEventListener('scroll',pgPlace,{passive:true});
   new ResizeObserver(function(){PG.host.style.setProperty('--u',Math.max(3,Math.min((PG.host.clientWidth-80)/100,(PG.scroll.clientHeight-130)/56.25))+'px');pgPlace();}).observe(PG.scroll);
+  $('blocks').addEventListener('focusin',function(e){var c=e.target.closest('[data-id]');if(c)PG.last=c.getAttribute('data-id');});
   $('view-seg').addEventListener('click',function(e){var m=e.target.getAttribute('data-view');if(m)pgMode(m,1);});
   $('pgpanel').addEventListener('click',function(){$('pgpanel').textContent=document.body.classList.toggle('pg-sheet')?'Close':'Panel';});
   new ResizeObserver(function(){document.documentElement.style.setProperty('--barh',document.querySelector('.bar').offsetHeight+'px');pgPlace();}).observe(document.querySelector('.bar'));
@@ -59,9 +60,31 @@ function pgStart(){
   var want='';try{want=localStorage.getItem('hx-view')||'';}catch(x){}
   pgMode(want==='blocks'||(want!=='page'&&window.innerWidth<900)?'blocks':'page');
 }
+/* Changing view keeps your place: the block you were working on, or else the first one in sight. */
+function pgPlaceNow(){
+  if(!doc||previewing)return null;var a,f,top=document.querySelector('.bar').getBoundingClientRect().bottom;
+  if(pageView()){
+    if(PG.sel&&PG.sel!=='@top')return {id:PG.sel,sel:1};
+    top=PG.scroll.getBoundingClientRect().top;if(PG.scroll.scrollTop<40)return null;
+    f=pgBlocks().concat(pgBlocks(1)).filter(function(e){return e.getBoundingClientRect().bottom>top+40;}).sort(function(x,y){return x.getBoundingClientRect().top-y.getBoundingClientRect().top;})[0];
+    return f?{id:f.__id}:null;
+  }
+  a=PG.last&&document.querySelector('[data-id="'+PG.last+'"]');
+  if(a){f=a.getBoundingClientRect();if(EMBED&&!EMBED.fit||f.bottom>top&&f.top<window.innerHeight)return {id:PG.last,sel:1};}
+  if(EMBED&&!EMBED.fit||document.scrollingElement.scrollTop<40)return null;
+  f=[].slice.call(document.querySelectorAll('#blocks>[data-id]')).find(function(e){return e.getBoundingClientRect().bottom>top+40;});
+  return f?{id:f.getAttribute('data-id')}:null;
+}
+function pgPlaceBack(p){
+  if(!p||pgIdx(p.id)<0)return;var e;
+  if(pageView()){if(p.sel)pgSelect(p.id);e=pgEl(p.id);if(e)PG.scroll.scrollTop+=e.getBoundingClientRect().top-PG.scroll.getBoundingClientRect().top-(p.sel?64:16);return;}
+  e=document.querySelector('[data-id="'+p.id+'"]');if(!e)return;
+  e.style.scrollMarginTop=document.querySelector('.bar').offsetHeight+14+'px';e.scrollIntoView({block:'start'});
+  if(p.sel){PG.last=p.id;e.classList.add('here');setTimeout(function(){e.classList.remove('here');},1600);}
+}
 /* Page view borrows the parts of the Blocks page that belong to the whole document: tabs, AI Notes, the log */
 function pgMode(m,keep){
-  var on=m==='page',main=document.querySelector('main'),d=$('pgdoc');PG.mode=m;
+  var on=m==='page',main=document.querySelector('main'),d=$('pgdoc'),place=PG.mode!==m?pgPlaceNow():null;PG.mode=m;
   document.body.classList.toggle('pg-page',on);document.body.classList.remove('pg-sheet');$('pgpanel').textContent='Panel';
   document.querySelectorAll('#view-seg button').forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-view')===m?'true':'false');});
   var mb=document.querySelector('.metabar'),pr=document.querySelector('.promo'),w=$('welcome');
@@ -69,6 +92,7 @@ function pgMode(m,keep){
   else{main.prepend($('doc-title'),$('doc-sub'),mb);if(w)$('blocks').before(w);$('blocks').before($('tabstrip'));if(pr)main.append(pr);PG.cache.clear();PG.root.replaceChildren();PG.css='';PG.side.removeAttribute('data-id');$('pgblk').textContent='';}
   if(keep)try{localStorage.setItem('hx-view',m);}catch(x){}
   if(previewing)setPreview(false);PG.sel=null;if(doc)render();
+  pgPlaceBack(place);if(EMBED&&EMBED.channel&&!EMBED.asked)embedReply('view',{value:m});
 }
 function pgBlock(id){var r=null;doc.tabs.forEach(function(t){t.blocks.forEach(function(b){if(b.id===id)r=b;});});return r;}
 function pgIdx(id){return B().findIndex(function(b){return b.id===id;});}
@@ -239,6 +263,8 @@ function pgBar(){
   if(t==='slide'){var sel=h('select',{'aria-label':'Slide layout',onchange:function(e){b.layout=e.target.value;touch();render();}});Object.keys(LAYOUTS).forEach(function(l){var op=h('option',{value:l},LAYOUTS[l]);if(b.layout===l)op.selected=true;sel.append(op);});bar.append(sel,pgBtn('+ Block','Add a block to this slide',function(){openPicker(pgSlideEnd(i),null);}),pgBtn('+ Slide','Add a slide after this one',function(){addBlock('slide',pgSlideEnd(i));}));}
   else bar.append(pgBtn('+ Below','Add a block below this one',function(){openPicker(i+1,null);}));
   bar.append(sep(),pgBtn('Copy','Duplicate this block',function(){duplicate(i);PG.sel=B()[i+1].id;pgPaint();pgInspect();}),pgBtn('Delete','Delete this block',function(){var id=PG.sel;PG.sel=null;removeBlock(i);if(pgIdx(id)>=0)pgSelect(id);},'del'));
+  /* a host's frame has no side panel: every field of the block is one click away in Blocks view */
+  if(EMBED)bar.append(sep(),pgBtn('Edit in Blocks','Open this block in Blocks view, with all its fields',function(){pgMode('blocks');}));
   pgPlace();
 }
 /* a slide moves with everything on it */

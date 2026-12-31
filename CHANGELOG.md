@@ -2,6 +2,23 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [semantic versioning](https://semver.org/).
 
+## [1.6.1] - 2026-12-31
+
+A fix for scrolling, and editing inside a host app. The content format is unchanged. Existing files get the scrolling fix when they are next saved, or with `helix.py refresh`.
+
+### Fixed
+- **Scrolling that sticks:** in documents with tabs, Chrome and Edge could not scroll while the page was busy, even for a moment. The cause was the fixed background of the tab row, there since 1.4. The row looks the same and no longer holds up scrolling. The contents row on narrow screens had the same fault.
+
+### Page and Blocks view
+- **Changing view keeps your place:** the block you were working on, or else the first one in sight, is there in the other view.
+
+### Inside a host app, such as a dashboard
+- **No side panel in a frame:** the page takes the whole width. **Edit in Blocks** on a selected block opens it in Blocks view, with all its fields.
+- `view {value, scroll: "frame"}` makes Blocks view scroll inside the frame as Page view does, so the frame keeps one height and nothing jumps when the view changes. Without `scroll` the host sizes the frame, as before.
+- The editor now sends `view {value}` when the person changes the view inside the frame.
+- Loading the saved revision of the open document keeps the tab, the place and the selected block.
+- New suite `test_v161.py`.
+
 ## [1.6.0] - 2026-12-31
 
 Making things. The editor now shows the finished page and lets you edit on it, charts are blocks instead of pictures, and presentations can use a second screen. Files without charts are the same as in 1.5 and still say `"spec": "1.5"`.

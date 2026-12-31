@@ -30,9 +30,9 @@ The host loads the released editor in a sandboxed frame (`allow-scripts`, not `a
 | To the editor (`bridge: "green-helix-dashboard"`, `channel`) | |
 |---|---|
 | `theme {theme}` | `green`, `dark` or `light` |
-| `load {bundle: {document, media}, preview}` | The data block and the attachments as base64, by id |
+| `load {bundle: {document, media}, preview}` | The data block and the attachments as base64, by id. Loading a new revision of the open document keeps the tab and the place (1.6.1) |
 | `preview {value}` | Show or leave the finished page |
-| `view {value}` | `page` or `blocks` (1.6). Page view fills the frame and scrolls inside it, so give the frame a fixed height |
+| `view {value, scroll}` | `page` or `blocks` (1.6). Page view fills the frame and scrolls inside it, so give the frame a fixed height. With `scroll: "frame"` (1.6.1) Blocks view does the same, so one height serves both |
 | `save`, `saved {revision, log, modified}`, `save-error` | Ask for the file; confirm or reject it |
 | `render {bundle, requestId}` | The finished file for a bundle, without opening it |
 
@@ -40,7 +40,8 @@ The host loads the released editor in a sandboxed frame (`allow-scripts`, not `a
 |---|---|
 | `ready {spec, views}` | It is loaded. `spec` and `views` are new in 1.6 |
 | `loaded`, `modified {dirty}`, `error {message}` | |
-| `height {height}` | The height of the content in Blocks view and in the preview |
+| `height {height}` | The height of the content in the preview, and in Blocks view unless it scrolls in the frame |
+| `view {value}` | The person changed the view inside the frame, with **Edit in Blocks** (1.6.1). Not sent for a change the host asked for |
 | `save {html, note, major}`, `rendered {html, requestId}` | A finished file |
 
-In a frame the editor leaves out Open, New, Save, Recent, Present, printing and draft saving: those belong to the host.
+In a frame the editor leaves out Open, New, Save, Recent, Present, printing and draft saving: those belong to the host. It also leaves out the side panel: Page view takes the whole width, and Blocks view has every field.
