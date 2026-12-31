@@ -196,6 +196,12 @@ with sync_playwright() as p:
     check("in a host's frame the chart above its numbers follows the host's theme at once", was == "light" and seen(".chartpv") == "dark", (was, seen(".chartpv")))
     hp.evaluate("send('view',{value:'page'})"); hp.wait_for_timeout(300); was = seen("#pgc"); hp.evaluate("send('theme',{theme:'green'})"); hp.wait_for_timeout(200)
     check("and so does Page view", was == "dark" and seen("#pgc") == "green" and hf.evaluate("document.body.classList.contains('pg-page')"), (was, seen("#pgc")))
+    tall = lambda: [m["height"] for m in hp.evaluate("got") if m["type"] == "height"]
+    follow = "addEventListener('message',e=>{if(e.data&&e.data.type==='height'&&window.fit)f.style.height=e.data.height+'px'})"; hp.evaluate(follow)
+    n = len(tall()); hp.evaluate("window.fit=true;send('preview',{value:true})"); hp.wait_for_timeout(700); a = tall()
+    check("the preview opened from Page view tells the host its height, and settles", n < len(a) <= n + 2 and hf.evaluate("document.documentElement.scrollHeight<=innerHeight+1"), a)
+    hp.evaluate("window.fit=false;f.style.height='800px';send('preview',{value:false})"); hp.wait_for_timeout(400)
+    check("back in Page view it sends none, because that view scrolls inside the frame", len(tall()) == len(a) and hf.evaluate("document.body.classList.contains('pg-page')"), tall())
     check("no page errors", errs == [], errs)
     b.close()
 
