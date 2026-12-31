@@ -97,13 +97,16 @@ with sync_playwright() as p:
               and "next save" not in page.inner_text("#log-sum"), page.inner_text("#log-sum"))
     # issue #2: tabs in the preview
     page.evaluate("t=>window.__pde.load(t)", h); page.click("#btn-preview"); page.wait_for_timeout(400)
-    fr = page.frame_locator("#preview"); fr.locator(".tabbar a").nth(1).click(); page.wait_for_timeout(500)
+    fr = page.frame_locator("#preview"); fr.locator(".tabbar label").nth(1).click(); page.wait_for_timeout(500)
     f = [x for x in page.frames if x != page.main_frame][0]
-    check("issue #2: switching tabs in the preview stays in the preview", f.url.startswith("about:srcdoc#t-") and f.evaluate("()=>getComputedStyle(document.querySelectorAll('.panel')[1]).display") != "none", f.url)
-    fr.locator(".tabbar a").nth(0).click(); page.wait_for_timeout(300)
+    check("issue #2: switching tabs in the preview stays in the preview", f.url.startswith("about:srcdoc") and f.evaluate("()=>getComputedStyle(document.querySelectorAll('.panel')[1]).display") != "none", f.url)
+    fr.locator(".tabbar label").nth(0).click(); page.wait_for_timeout(300)
     check("issue #2: and back to the first tab", f.evaluate("()=>getComputedStyle(document.querySelectorAll('.panel')[0]).display") != "none")
-    fr.locator(".toc a").nth(1).click(); page.wait_for_timeout(300)
-    check("issue #2: contents links work in the preview", f.url.startswith("about:srcdoc#s-"), f.url)
+    links = f.evaluate("()=>getComputedStyle(document.querySelector('.toc')).display") != "none"
+    if links: fr.locator(".toc a").nth(1).click()
+    else: fr.locator(".panel >> nth=0").locator(".chaps label").nth(2).click()
+    page.wait_for_timeout(300)
+    check("issue #2: the contents work in the preview", f.url.startswith("about:srcdoc#s-") if links else (f.url.startswith("about:srcdoc") and f.evaluate("()=>getComputedStyle(document.querySelectorAll('.panel .ch')[1]).display") == "block"), (links, f.url))
     page.click("#btn-preview")
     # options panel: turn settings on and off again; nothing is left behind
     page.evaluate("t=>window.__pde.load(t)", oh); page.click("#btn-options")
@@ -142,10 +145,10 @@ with sync_playwright() as p:
     # print and phone
     pv = b.new_page(viewport={"width": 1100, "height": 900}); pv.goto("file://" + T + "/report.helix.html")
     pv.emulate_media(media="print")
-    check("the contents, tool row and AI panels are not printed", pv.evaluate("()=>[...document.querySelectorAll('.toc,.hxbar,.tabbar')].every(e=>getComputedStyle(e).display=='none')"))
+    check("the contents, tool row and AI panels are not printed", pv.evaluate("()=>[...document.querySelectorAll('.toc,.hxbar,.tabbar,.chaps,.chnext')].every(e=>getComputedStyle(e).display=='none')"))
     pv.emulate_media(media="screen"); pv.evaluate("()=>window.scrollTo(0,1400)")
-    check("on a narrower screen the shortcut row sticks just under the tabs while scrolling", 40 < pv.evaluate("()=>document.querySelector('.toc').getBoundingClientRect().top") < 64,
-          pv.evaluate("()=>document.querySelector('.toc').getBoundingClientRect().top"))
+    check("on a narrower screen the shortcut row sticks just under the tabs while scrolling", 40 < pv.evaluate("()=>document.querySelector('.chaps').getBoundingClientRect().top") < 64,
+          pv.evaluate("()=>document.querySelector('.chaps').getBoundingClientRect().top"))
     ph = b.new_context(viewport={"width": 390, "height": 800}, is_mobile=True).new_page(); ph.goto("file://" + T + "/report.helix.html")
     check("phone: no sideways scrolling with cards, stats and the shortcut row", ph.evaluate("document.documentElement.scrollWidth<=window.innerWidth+1"))
     check("no editor errors", not errs, errs)

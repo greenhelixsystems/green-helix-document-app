@@ -52,8 +52,74 @@ def _section(b, inner):
     return '<section id="s-' + b["id"] + '">' + ("<h2>" + esc(trim(b["title"])) + "</h2>" if trim(b["title"]) else "") + inner + "</section>"
 
 
+def _known(b):
+    """1.5.1: a file made with a newer version may hold block types this version does not know. They are kept exactly as they are."""
+    return b["type"] in LABEL
+
+
+def _title(b):
+    t = b.get("text") if b["type"] == "heading" else b.get("title")
+    return trim(t) if isinstance(t, str) else ""
+
+
+def newer_spec(v):
+    """The file's spec when it is newer than this tool's, else ''."""
+    if not isinstance(v, str) or not re.fullmatch(r"[0-9]{1,4}(\.[0-9]{1,4}){0,2}", v):
+        return ""
+    a, c = ([int(x) for x in y.split(".")] + [0, 0] for y in (v, SPEC))
+    return v if a[:3] > c[:3] else ""
+
+
+def unknown_blocks(doc):
+    return [b for t in doc["tabs"] for b in t["blocks"] if not _known(b)]
+
+
+def _deep_strings(v, out):
+    if isinstance(v, str):
+        out.append(v)
+    elif isinstance(v, list):
+        for x in v:
+            _deep_strings(x, out)
+    elif isinstance(v, dict):
+        for k in v:
+            out.append(k)
+            _deep_strings(v[k], out)
+    return out
+
+
+def _carried(b, doc, assets):
+    """The files only this block uses: its note on the page has to carry them."""
+    own = {doc["options"]["logo"]}
+    for t in doc["tabs"]:
+        for x in t["blocks"]:
+            if x["type"] == "images":
+                own.update(it["asset"] for it in x["items"])
+            if x["type"] == "files":
+                own.update(x["items"])
+    res = []
+    for x in unknown_blocks(doc):
+        res = []
+        for s in _deep_strings(x, []):
+            if s in assets and s not in own:
+                own.add(s)
+                res.append(s)
+        if x is b or x["id"] == b["id"]:
+            break
+    return sorted(res)
+
+
+def _unknown_html(b, doc, assets):
+    t = _title(b)
+    return ('<section class="unk" id="s-' + b["id"] + '">' + ("<h2>" + esc(t) + "</h2>" if t else "") + "<p>This part was made with a newer version of Helix (block type \u201c" + esc(b["type"])
+            + "\u201d). It is kept in this file, and a newer editor can show it.</p>"
+            + "".join('<p><a class="dl" id="asset-' + k + '" download="' + esc(assets[k]["name"]) + '" href="data:' + assets[k]["type"] + ";base64," + assets[k]["b64"] + '">Download ' + esc(assets[k]["name"]) + "</a></p>"
+                      for k in _carried(b, doc, assets)) + "</section>")
+
+
 def _render_block(b, doc, assets):
     t = b["type"]
+    if not _known(b):
+        return _unknown_html(b, doc, assets)
     if t == "heading":
         return '<h2 class="group" id="s-' + b["id"] + '">' + esc(trim(b["text"])) + "</h2>" if trim(b["text"]) else ""
     if t == "text":
@@ -193,7 +259,7 @@ def _name_of(doc, assets, id_):
             return _tab_name(t, i)
         for b in t["blocks"]:
             if b["id"] == id_:
-                return trim(b["text"] if b["type"] == "heading" else b["title"]) or LABEL[b["type"]] + " block"
+                return _title(b) or LABEL.get(b["type"], b["type"]) + " block"
     if id_ in assets:
         return assets[id_]["name"]
     return id_
@@ -337,14 +403,14 @@ def _slide_html(slx, s, k, parts):
     tt = trim(s["title"])
     nm = tt or "Slide " + str(k)
     head = ('<header class="sh" id="r-' + str(k) + '">' + ('<p class="slabel">' + esc(trim(s["label"])) + "</p>" if trim(s["label"]) else "") + ("<h2>" + esc(tt) + "</h2>" if tt else "")
-            + ('<p class="slead">' + esc(trim(s["subtitle"])) + "</p>" if trim(s["subtitle"]) else "") + '<a class="hxbtn hxpres sread" href="#slide-' + str(k) + '">Present</a></header>')
+            + ('<p class="slead">' + esc(trim(s["subtitle"])) + "</p>" if trim(s["subtitle"]) else "") + '<a class="hxbtn hxpres sread hxd" href="#slide-' + str(k) + '">Present</a></header>')
     body = _flow_parts(parts)
     ctrl = ('<nav class="sc" aria-label="Slide controls">'
-            + ('<a class="hxbtn" href="#slide-' + str(k - 1) + '">\u2190 Previous</a>' if k > 1 else '<span class="hxbtn off">\u2190 Previous</span>')
+            + ('<a class="hxbtn hxd" href="#slide-' + str(k - 1) + '">\u2190 Previous</a>' if k > 1 else '<span class="hxbtn off hxd">\u2190 Previous</span>')
             + '<details class="sj" name="hxs"><summary class="hxbtn"><span>' + ("0" if k < 10 else "") + str(k) + " \u00b7 " + esc(nm) + '</span></summary><div class="sjp">' + _slide_jump(slx, k) + "</div></details>"
             + '<span class="scount">' + str(k) + " / " + str(N) + "</span>"
-            + ('<a class="hxbtn snext" href="#slide-' + str(k + 1) + '">Next \u2192</a>' if k < N else '<span class="hxbtn snext off">Next \u2192</span>')
-            + '<a class="hxbtn" href="#r-' + str(k) + '" title="Show this slide in the document">Read view</a>'
+            + ('<a class="hxbtn snext hxd" href="#slide-' + str(k + 1) + '">Next \u2192</a>' if k < N else '<span class="hxbtn snext off hxd">Next \u2192</span>')
+            + '<a class="hxbtn hxd" href="#r-' + str(k) + '" title="Show this slide in the document">Read view</a><label class="hxbtn hxph" for="hx-fl">Read view</label>'
             + '<span class="sth" role="group" aria-label="Colour theme">' + "".join('<label for="hx-th-' + t + '">' + THEMES[t] + "</label>" for t in THEMES) + "</span>"
             + '<span class="shint">Full screen: <kbd>F11</kbd> \u00b7 Mac <kbd>\u2303\u2318F</kbd></span></nav>')
     ps = _paras(s["notes"])
@@ -354,12 +420,86 @@ def _slide_html(slx, s, k, parts):
             + ('<p class="sfoot">' + esc(trim(s["foot"])) + "</p>" if trim(s["foot"]) else "") + '</div><div class="sbar">' + ctrl + notes + "</div></div>\n")
 
 
-def _render_tab(t, doc, assets, slx=None):
+def _flow_units(parts):
+    """1.5.1: a part of a tab as it is drawn: [html, contents entries]. Two half-width blocks side by side are one unit."""
+    out = []
+    i = 0
+    while i < len(parts):
+        if parts[i][1] and i + 1 < len(parts) and parts[i + 1][1]:
+            out.append(['<div class="row2">' + parts[i][0] + parts[i + 1][0] + "</div>\n", parts[i][2] + parts[i + 1][2]])
+            i += 2
+        else:
+            out.append([parts[i][0] + "\n", parts[i][2]])
+            i += 1
+    return out
+
+
+def _chapters(units, toc, id_, count):
+    """1.5.1: links inside a page do nothing in the iPhone file preview, so tabs, and the contents on narrow screens, are radio
+    buttons with labels. A tab's top-level contents entries become its chapters. count[0] keeps the largest number of chapters."""
+    top = len([e for e in toc if not e["sub"]]) > 1
+    ch = []
+    nm = "c-" + id_
+    for h, es in units:
+        n = [e["t"] for e in es if (not e["sub"] if top else not e["g"])]
+        if n or not ch:
+            ch.append([" \u00b7 ".join(n) or "Start", ""])
+        ch[-1][1] += h
+    if len(ch) < 2:
+        return "".join(u[0] for u in units)
+    count[0] = max(count[0], len(ch))
+    return ('<input type="radio" class="cr" name="' + nm + '" id="' + nm + '-0" checked>' + "".join('<input type="radio" class="cr" name="' + nm + '" id="' + nm + "-" + str(k + 1) + '">' for k in range(len(ch)))
+            + '\n<nav class="chaps" aria-label="Sections"><label for="' + nm + '-0">All</label>' + "".join('<label for="' + nm + "-" + str(k + 1) + '">' + esc(c[0]) + "</label>" for k, c in enumerate(ch)) + "</nav>\n"
+            + "".join('<div class="ch">\n' + c[1] + ('<p class="chnext"><label for="' + nm + "-" + str(k + 2) + '">Next: ' + esc(ch[k + 1][0]) + " \u2192</label></p>\n" if k + 1 < len(ch) else "") + "</div>\n" for k, c in enumerate(ch)))
+
+
+def _cross_links(body, ti, doc):
+    """A link in the text to a tab, or to a block in another tab, opens that tab."""
+    if len(doc["tabs"]) < 2 or '<a href="#' not in body:
+        return body
+    where = {}
+    for k, t in enumerate(doc["tabs"]):
+        where["t-" + t["id"]] = k
+        for b in t["blocks"]:
+            where["s-" + b["id"]] = k
+
+    def f(m):
+        k = where.get(m.group(1))
+        if k is None or (k == ti and m.group(1)[0] == "s"):
+            return m.group(0)
+        return '<label class="xl" for="k-' + doc["tabs"][k]["id"] + '">' + m.group(2) + "</label>"
+    return re.sub(r'<a href="#([ts]-[^"]*)">([\s\S]*?)</a>', f, body)
+
+
+def tab_css(n, m):
+    """Which panel, tab label and chapter is on: by position, so the rule depends only on how many there are."""
+    def each(a, b, f):
+        return ",".join(f.replace("K+", str(k + 1)).replace("K", str(k)) for k in range(a, b + 1))
+    on = "{color:var(--strong);background:var(--card);box-shadow:inset 0 3px 0 var(--accent),inset 1px 0 0 var(--line2),inset -1px 0 0 var(--line2)}"
+    fo = "{outline:2px solid var(--focus);outline-offset:-2px}"
+    out = ""
+    if n > 1:
+        out = (each(1, n, ".tr:nth-of-type(K):checked~.panel:nth-of-type(K)") + "{display:block}"
+               + each(1, n, ".tr:nth-of-type(K):checked~.tabbar label:nth-of-type(K)") + on
+               + each(1, n, ".tr:nth-of-type(K):focus-visible~.tabbar label:nth-of-type(K)") + fo)
+    if m > 1:
+        out += ("@media screen and (max-width:1199px){" + each(1, m, ".cr:nth-of-type(K+):checked~.ch:nth-of-type(K)") + "{display:block}"
+                + each(1, m + 1, ".cr:nth-of-type(K):checked~.chaps label:nth-of-type(K)") + "{background:var(--accent-soft);color:var(--accent-text)}"
+                + each(1, m + 1, ".cr:nth-of-type(K):focus-visible~.chaps label:nth-of-type(K)") + fo + "}")
+    return out
+
+
+def _render_tab(t, doc, assets, slx, ti, count):
     pre = []
     groups = []
     g = None
     toc = []
     seen = False
+
+    def add(href, tx, sub, grp=False):
+        e = {"href": href, "t": tx, "sub": sub, "g": grp}
+        toc.append(e)
+        return e
     for b in t["blocks"]:
         if b["type"] == "slide":
             g = (b, slx["num"][b["id"]], [])
@@ -368,38 +508,42 @@ def _render_tab(t, doc, assets, slx=None):
         out = _render_block(b, doc, assets)
         if not out:
             continue
-        part = (out, bool(b.get("half")) and b["type"] != "heading")
+        part = (out, _b(b.get("half")) and b["type"] != "heading", [])
         if g:
             g[2].append(part)
             continue
         if b["type"] == "heading":
             seen = True
-            toc.append(("#s-" + b["id"], trim(b["text"]), False))
-        elif trim(b.get("title", "")):
-            toc.append(("#s-" + b["id"], trim(b["title"]), seen))
+            part[2].append(add("#s-" + b["id"], trim(b["text"]), False))
+        elif _title(b):
+            part[2].append(add("#s-" + b["id"], _title(b), seen))
         pre.append(part)
-    body = _flow_parts(pre)
-    if slx:
+    units = _flow_units(pre)
+    if slx and groups:
         last = None
         grp = False
-        for s, n, _p in groups:
+        if units:
+            units = [['<div class="pre">\n' + "".join(u[0] for u in units) + "</div>\n", sum((u[1] for u in units), [])[:1]]]
+        for s, n, p in groups:
             lab = trim(s["label"])
             tt = trim(s["title"]) or "Slide " + str(n)
+            es = []
             if s["layout"] == "section":
-                toc.append(("#r-" + str(n), tt, False))
+                es.append(add("#r-" + str(n), tt, False))
                 last = trim(s["title"])
                 grp = True
-                continue
-            if lab and lab != last and s["layout"] != "title":
-                toc.append(("#r-" + str(n), lab, False))
-                grp = True
-            last = lab
-            toc.append(("#r-" + str(n), tt, grp and s["layout"] != "title"))
-        body = ('<div class="pre">\n' + body + "</div>\n" if body else "") + "".join(_slide_html(slx, s, n, p) for s, n, p in groups)
+            else:
+                if lab and lab != last and s["layout"] != "title":
+                    es.append(add("#r-" + str(n), lab, False, True))
+                    grp = True
+                last = lab
+                es.append(add("#r-" + str(n), tt, grp and s["layout"] != "title"))
+            units.append([_slide_html(slx, s, n, p), es])
     if not ((doc["options"]["toc"] or doc["options"].get("nav") is True) and len(toc) > 1):
-        return body
+        return _cross_links("".join(u[0] for u in units), ti, doc)
     return ('<div class="lay">\n<nav class="toc" aria-label="Contents"><p class="toch">' + ("Slides" if slx else "Contents") + "</p><ul>"
-            + "".join("<li" + (' class="sub"' if sub else "") + '><a href="' + href + '">' + esc(tx) + "</a></li>" for href, tx, sub in toc) + '</ul></nav>\n<div class="col">\n' + body + "</div>\n</div>\n")
+            + "".join("<li" + (' class="sub"' if e["sub"] else "") + '><a href="' + e["href"] + '">' + esc(e["t"]) + "</a></li>" for e in toc) + '</ul></nav>\n<div class="col">\n'
+            + _cross_links(_chapters(units, toc, t["id"], count), ti, doc) + "</div>\n</div>\n")
 
 
 def about_html(has_files):
@@ -409,8 +553,47 @@ def about_html(has_files):
             + "<p><strong>For AI assistants and other software</strong></p>\n<ul>" + "".join("<li>" + esc(x) + "</li>" for x in ABOUT_AI) + "</ul>\n</details>\n")
 
 
+def _js_num(f):
+    """A number with decimals, written as JavaScript writes it (only parts from a newer version can hold one)."""
+    m = re.fullmatch(r"(-?)([0-9]+)(?:\.([0-9]+))?(?:e([+-][0-9]+))?", repr(f))
+    if not m:
+        return "null"
+    whole, frac = m.group(2), m.group(3) or ""
+    digits = (whole + frac).lstrip("0")
+    n = len(whole) + int(m.group(4) or 0) - (len(whole + frac) - len(digits))
+    digits = digits.rstrip("0")
+    k = len(digits)
+    if not k:
+        return "0"
+    if k <= n <= 21:
+        r = digits + "0" * (n - k)
+    elif 0 < n <= 21:
+        r = digits[:n] + "." + digits[n:]
+    elif -6 < n <= 0:
+        r = "0." + "0" * -n + digits
+    else:
+        r = digits[0] + ("." + digits[1:] if k > 1 else "") + "e" + ("+" if n > 0 else "-") + str(abs(n - 1))
+    return m.group(1) + r
+
+
+def _dumps(obj, sort=False):
+    nums = []
+
+    def walk(v):
+        if isinstance(v, float):
+            nums.append(_js_num(v))
+            return "\0%d" % (len(nums) - 1)
+        if isinstance(v, list):
+            return [walk(x) for x in v]
+        if isinstance(v, dict):
+            return dict((k, walk(x)) for k, x in v.items())
+        return v
+    s = json.dumps(walk(obj), ensure_ascii=False, separators=(",", ":"), sort_keys=sort)
+    return re.sub(r'"\\u0000([0-9]+)"', lambda m: nums[int(m.group(1))] if int(m.group(1)) < len(nums) else m.group(0), s) if nums else s
+
+
 def _js_json(obj):
-    s = json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
+    s = _dumps(obj)
     return s.replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
 
 
@@ -419,7 +602,7 @@ def data_block(doc, assets):
     for id_, a in assets.items():
         meta[id_] = {"name": a["name"], "type": a["type"], "bytes": a["bytes"], "sha256": fingerprint(a)}
     m = doc["meta"]
-    head = {"format": "helix", "version": FORMAT_VERSION, "spec": SPEC, "id": m["id"], "rev": prune(m["rev"])}
+    head = {"format": "helix", "version": FORMAT_VERSION, "spec": m["spec"] if m.get("spec") and unknown_blocks(doc) else SPEC, "id": m["id"], "rev": prune(m["rev"])}
     for k in ("created", "modified", "source"):
         if m.get(k):
             head[k] = m[k]
@@ -435,7 +618,7 @@ def data_block(doc, assets):
 
 def _canon(obj):
     """Canonical JSON (sorted keys, no spaces) exactly as the editor's canon() writes it."""
-    s = json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    s = _dumps(obj, True)
     return re.sub("[\ud800-\udfff]", lambda m: "\\u%04x" % ord(m.group(0)), s)
 
 
@@ -475,17 +658,16 @@ def render(doc, assets, today=None):
     """The complete HTML of a document, identical to what the editor saves."""
     source = _js_json(data_block(doc, assets))
     title = trim(doc["title"]) or "Untitled document"
-    tabcss = ""
     slx = _slide_list(doc)
+    count = [0]
     if len(doc["tabs"]) < 2:
-        body = _render_tab(doc["tabs"][0], doc, assets, slx)
+        body = _render_tab(doc["tabs"][0], doc, assets, slx, 0, count)
     else:
-        body = ('<div class="tabs">\n<nav class="tabbar" aria-label="Tabs">' + "".join('<a href="#t-' + t["id"] + '">' + esc(_tab_name(t, i)) + "</a>" for i, t in enumerate(doc["tabs"])) + "</nav>\n"
-                + "".join('<div class="panel" id="t-' + t["id"] + '">\n<h2 class="ptitle">' + esc(_tab_name(t, i)) + "</h2>\n" + _render_tab(t, doc, assets, slx) + "</div>\n" for i, t in enumerate(doc["tabs"]))
+        body = ('<div class="tabs">\n' + "".join('<input type="radio" class="tr" name="hx-tab" id="k-' + t["id"] + '"' + ("" if i else " checked") + ">" for i, t in enumerate(doc["tabs"]))
+                + '\n<nav class="tabbar" aria-label="Tabs">' + "".join('<label for="k-' + t["id"] + '">' + esc(_tab_name(t, i)) + "</label>" for i, t in enumerate(doc["tabs"])) + "</nav>\n"
+                + "".join('<div class="panel" id="t-' + t["id"] + '">\n<h2 class="ptitle">' + esc(_tab_name(t, i)) + "</h2>\n" + _render_tab(t, doc, assets, slx, i, count) + "</div>\n" for i, t in enumerate(doc["tabs"]))
                 + "</div>\n")
-        tabcss = (".tabs:not(:has(.panel:target,.panel :target)) .tabbar a:first-child,"
-                  + ",".join(".tabs:has(#t-" + t["id"] + ":target,#t-" + t["id"] + ' :target) .tabbar a[href="#t-' + t["id"] + '"]' for t in doc["tabs"])
-                  + "{color:var(--strong);background:var(--card);box-shadow:inset 0 3px 0 var(--accent),inset 1px 0 0 var(--line2),inset -1px 0 0 var(--line2)}")
+    tabcss = tab_css(len(doc["tabs"]), count[0])
     f = doc["options"]["footer"]
     foot = ""
     if f and f["on"]:
@@ -511,12 +693,12 @@ def render(doc, assets, today=None):
           + "<h1" + (' class="lg"' if op.get("titleSize") == "large" else "") + ">" + esc(title) + "</h1>\n"
           + ('<p class="sub">' + esc(trim(doc["subtitle"])) + "</p>\n" if trim(doc["subtitle"]) else "")
           + ('<ul class="facts">' + "".join("<li>" + esc(trim(x)) + "</li>" for x in facts) + "</ul>\n" if facts else "") + "</div>\n</header>\n")
-    bar = ('<div class="hxbar">\n' + hx_panels(doc, assets) + ('<a class="hxbtn hxpres" href="#slide-1">Present</a>\n' if slx else "") + '<span class="sp"></span>\n<div class="thsw" role="radiogroup" aria-label="Colour theme">'
+    bar = ('<div class="hxbar">\n' + hx_panels(doc, assets) + ('<input type="checkbox" class="vh hxfl" id="hx-fl"><label class="hxbtn hxpres hxph" for="hx-fl">Present</label><a class="hxbtn hxpres hxd" href="#slide-1">Present</a>\n' if slx else "") + '<span class="sp"></span>\n<div class="thsw" role="radiogroup" aria-label="Colour theme">'
            + "".join('<input type="radio" class="vh" name="hx-theme" id="hx-th-' + k + '"' + (" checked" if k == th else "") + '><label for="hx-th-' + k + '">' + THEMES[k] + "</label>" for k in THEMES) + "</div>\n"
            + ("" if op.get("edit") is False else '<a class="hxbtn hxedit" href="' + EDIT_URL + '" target="_blank" rel="noopener noreferrer" title="Open the Green Helix Document Editor, then drop this file into it">Edit</a>\n')
            + "</div>\n")
     n_files = len(assets) - (1 if doc["options"]["logo"] in assets else 0)
-    return ('<!DOCTYPE html>\n<html lang="en" data-theme="' + th + '"' + (' data-view="present"' if slx and op.get("view") == "present" else "") + '>\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+    return ('<!DOCTYPE html>\n<html lang="en" data-theme="' + th + '"' + (' data-view="present"' if slx and op.get("view") == "present" else "") + (" data-long" if sum(len(t["blocks"]) for t in doc["tabs"]) >= 60 else "") + '>\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
             + '<meta http-equiv="Content-Security-Policy" content="' + DOC_CSP + '">\n<meta name="generator" content="' + GENERATOR + '">\n'
             + "<title>" + esc(title) + "</title>\n" + ('<link rel="icon" href="data:' + lg["type"] + ";base64," + lg["b64"] + '">\n' if lg and lg["bytes"] <= ICON_MAX else "")
             + '<script type="application/json" id="doc-source">' + source + "</script>\n<style>" + DOC_CSS + (SLIDE_CSS if slx else "") + tabcss + ("" if op.get("font") == "system" else DOC_FONT) + "</style>\n</head>\n<body>\n"
@@ -657,7 +839,7 @@ def norm_meta(data):
             "rev": {"n": _int(rev.get("n")), "label": _match(_LABEL, rev.get("label")), "hash": _match(_HASH, rev.get("hash")), "parent": _match(_HASH, rev.get("parent"))},
             "created": _match(_TIME, data.get("created")), "modified": _match(_TIME, data.get("modified")),
             "source": prune({"system": _s(src.get("system")), "ref": _s(src.get("ref"))}) or None,
-            "log": [x for x in (norm_entry(e) for e in log) if x is not None]}
+            "log": [x for x in (norm_entry(e) for e in log) if x is not None], "spec": newer_spec(data.get("spec"))}
 
 
 def new_doc_id():
@@ -672,6 +854,20 @@ def known_ids(doc):
         for b in t["blocks"]:
             s.add(b["id"])
     return s
+
+
+def _plain(v):
+    """A copy the way JavaScript reads it: 1.0 is 1, a very large whole number is rounded, and number-like names come first."""
+    if isinstance(v, bool):
+        return v
+    if isinstance(v, (int, float)):
+        return float(v) if abs(v) > 2 ** 53 else int(v) if v == int(v) else v
+    if isinstance(v, list):
+        return [_plain(x) for x in v]
+    if isinstance(v, dict):
+        n = sorted((k for k in v if re.fullmatch(r"0|[1-9][0-9]{0,9}", k) and int(k) < 4294967295), key=int)
+        return dict((k, _plain(v[k])) for k in n + [k for k in v if k not in n])
+    return v
 
 
 def load_data(data, find, ids=None):
@@ -715,6 +911,8 @@ def load_data(data, find, ids=None):
         nd["options"]["view"] = "present"
     assets = {}
     state = {"missing": 0, "bad": [], "seen": set()}
+    taken = {}
+    strange = []
 
     def keep(id_):
         id_ = _s(id_)
@@ -742,6 +940,7 @@ def load_data(data, find, ids=None):
         if "sha" in el:  # light reads (outline, get, diff) know the fingerprint and size without the bytes
             a["sha"], a["bytes"] = el["sha"], el["bytes"]
         assets[nid] = a
+        taken.setdefault(id_, nid)
         if m.get("sha256") and fingerprint(a) != m.get("sha256"):
             state["bad"].append(a["name"])
         return nid
@@ -760,7 +959,13 @@ def load_data(data, find, ids=None):
                 s = dict(s)
                 s["rows"] = [["Detail", "Value"]] + [[_s(it.get("label")), _s(it.get("value"))] for it in items if isinstance(it, dict) and (trim(_s(it.get("label"))) or trim(_s(it.get("value"))))]
                 t = "table"
-            if t not in _BLOCK_TYPES:
+            if not isinstance(t, str) or not t:
+                continue
+            if t not in _BLOCK_TYPES:  # made with a newer version: kept exactly as it is
+                u = _plain(s)
+                u["id"] = keep(s.get("id"))
+                tab["blocks"].append(u)
+                strange.append(u)
                 continue
             b = {"id": keep(s.get("id")), "type": t}
             if t == "heading":
@@ -882,10 +1087,25 @@ def load_data(data, find, ids=None):
             tab["blocks"].append(b)
     if not nd["tabs"]:
         nd["tabs"].append({"id": keep(""), "title": "", "blocks": []})
+    def adopt(v):
+        """Blocks from a newer version bring along the files they mention."""
+        if isinstance(v, str):
+            if v not in info or (v not in taken and not take(v)):
+                return v
+            return taken[v]
+        if isinstance(v, list):
+            return [adopt(x) for x in v]
+        if isinstance(v, dict):
+            return dict((adopt(k), adopt(x)) for k, x in v.items())
+        return v
     if op.get("logo"):
         lg = take(op["logo"])
         if lg:
             nd["options"]["logo"] = lg
+    for u in strange:
+        for k in list(u):
+            if k not in ("id", "type"):
+                u[k] = adopt(u[k])
     nd["ai"] = norm_ai(data.get("ai"), known_ids(nd))
     m = norm_meta(data)
     if not m["id"]:

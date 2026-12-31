@@ -74,6 +74,19 @@ with sync_playwright() as p:
     page.evaluate("b=>send('load',{bundle:b,preview:true})", {"document": dd, "media": dm}); page.wait_for_timeout(600)
     sv = fr.evaluate("(()=>{const r=document.getElementById('embedded-preview').shadowRoot,v=s=>{const e=r.querySelector(s);return !!e&&getComputedStyle(e).display!=='none'&&e.getClientRects().length>0};return {slides:r.querySelectorAll('.sl').length,controls:v('.sc'),head:v('.sh h2'),sheight:r.querySelector('.sl')?r.querySelector('#slide-2').getBoundingClientRect().height:0}})()")
     check("preview of a deck shows the slides as a readable document, without slide controls", sv["slides"] == 10 and not sv["controls"] and sv["head"] and sv["sheight"] < 800, sv)
+    # 1.5.1: tabs, chapters and links to another tab work inside the preview
+    json.dump({"title": "Tabbed", "tabs": [{"id": "atab%04d" % t, "title": "Tab %d" % t, "blocks": sum(([{"id": "a%d%05dhead" % (t, k), "type": "heading", "text": "Part %d.%d" % (t, k)}, {"type": "markdown", "md": "Text. [Other tab](#t-atab0001)"}] for k in range(3)), [])} for t in range(2)]}, open(T + "/tabs.json", "w"))
+    subprocess.run([sys.executable, "-I", TOOL, "build", "tabs.json", "tabs.helix.html"], cwd=T, check=True, capture_output=True)
+    page.evaluate("b=>send('load',{bundle:b,preview:true})", {"document": data_of(open(T + "/tabs.helix.html", encoding="utf-8").read()), "media": {}}); page.wait_for_timeout(600)
+    see = "(()=>{const r=document.getElementById('embedded-preview').shadowRoot;return [...r.querySelectorAll('.panel,.ch')].filter(e=>e.getClientRects().length).map(e=>e.id||e.querySelector('h2').textContent)})()"
+    tap = "s=>document.getElementById('embedded-preview').shadowRoot.querySelector(s).click()"
+    fr.evaluate(tap, ".tabbar label:nth-of-type(2)"); a1 = fr.evaluate(see)
+    fr.evaluate(tap, "#t-atab0001 .chaps label:nth-of-type(3)"); a2 = fr.evaluate(see)
+    fr.evaluate(tap, ".tabbar label:nth-of-type(1)"); fr.evaluate(tap, "#t-atab0000 label.xl"); a3 = fr.evaluate(see)
+    page.evaluate("send('preview',{value:false})"); page.wait_for_timeout(200)
+    fr.locator("#btn-more").click(); opened = fr.evaluate("!document.getElementById('picker').hidden"); page.keyboard.press("Escape")
+    check("embedded: Esc closes the block picker", opened and fr.evaluate("document.getElementById('picker').hidden"))
+    check("preview: tabs, chapters and links to another tab work", a1 == ["t-atab0001", "Part 1.0", "Part 1.1", "Part 1.2"] and a2 == a3 == ["t-atab0001", "Part 1.1"], (a1, a2, a3))
     page.evaluate("b=>send('render',{bundle:b,requestId:8})", {"document": dd, "media": dm}); page.wait_for_timeout(400)
     check("render of a deck is identical to helix.py's file", got("rendered")[-1]["html"] == deck)
     check("no errors in the frame or the page", not errs and not got("error"), errs)

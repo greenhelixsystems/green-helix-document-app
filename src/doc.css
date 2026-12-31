@@ -1,4 +1,4 @@
-/* Helix document stylesheet (format 1.3). Values follow the Green Helix OS Design Standard V1.1.
+/* Helix document stylesheet (format 1.5, page layout 1.5.1). Values follow the Green Helix OS Design Standard V1.1.
    The build strips comments and line breaks. Themes: the radio buttons in the tool row switch them
    (no scripts); data-theme on <html> is the author's default and the fallback for older browsers. */
 :root{--font:Figtree,"Segoe UI Variable","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;--accent:#9bcb57;--accent-ink:#0f251f;--accent-deep:#78a943}
@@ -9,8 +9,10 @@
 /* ---- base ---- */
 *{box-sizing:border-box}
 html{background:var(--ground-solid);scroll-padding-top:72px}
-@media (max-width:1199px){html:has(.tabs .toc){scroll-padding-top:120px}}
-body{margin:0;min-height:100vh;background:var(--ground);background-attachment:fixed;color:var(--ink);font:400 16px/1.65 var(--font);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+@media (max-width:1199px){html:has(.tabs .chaps){scroll-padding-top:120px}}
+/* The page background is a layer of its own: painting it on the body meant repainting the page on every scroll step. */
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--ground)}
+body{margin:0;min-height:100vh;color:var(--ink);font:400 16px/1.65 var(--font);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 main{max-width:900px;margin:0 auto;padding:40px 24px 80px}
 p{margin:0 0 12px}
 a{color:var(--accent-text);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
@@ -68,43 +70,65 @@ details.hx[open]>summary{background:var(--accent-soft);color:var(--accent-text)}
 @supports not selector(:has(*)){.thsw{display:none}}
 
 /* ---- tabs (folder style) ---- */
+/* 1.5.1: tabs are radio buttons with labels, not links. Links inside a page do nothing in the iPhone file preview, and
+   showing a tab by its link target made the browser re-check the whole document on every jump. Which panel and which
+   label is on comes from the short per-document rule the writer adds (tabCss in the editor, tab_css in helix.py). */
+.tabs{position:relative}
 .tabbar{position:sticky;top:0;z-index:12;display:flex;gap:2px;overflow-x:auto;scrollbar-width:thin;background:var(--ground);background-attachment:fixed;margin:0 0 28px;padding:10px 0 0;box-shadow:inset 0 -1px 0 var(--line2)}
-.tabbar a{flex:none;padding:9px 18px 10px;border-radius:12px 12px 0 0;font-size:15px;font-weight:600;line-height:1.3;color:var(--muted);text-decoration:none;white-space:nowrap}
-.tabbar a:hover{color:var(--strong);background:var(--hover)}
-.panel{display:none}
-.panel:target,.panel:has(:target){display:block}
-.tabs:not(:has(.panel:target,.panel :target)) .panel:first-of-type{display:block}
-.ptitle{display:none}
-@supports not selector(:has(*)){.panel{display:block}.tabbar{display:none}.ptitle{display:block;font-size:26px;margin:36px 0 14px}}
+.tabbar label{flex:none;padding:9px 18px 10px;border-radius:12px 12px 0 0;font-size:15px;font-weight:600;line-height:1.3;color:var(--muted);white-space:nowrap;cursor:pointer;-webkit-user-select:none;user-select:none}
+.tabbar label:hover{color:var(--strong);background:var(--hover)}
+.panel,.ptitle{display:none}
+/* The hidden radios stand one screen tall at the start of what they switch, so a browser that moves to the control
+   you clicked lands with the tabs at the top. Safari does not move, so there the new panel starts one screen tall for
+   a moment, which has the same effect. */
+.tr,.cr{position:absolute;top:0;left:0;width:1px;height:96vh;max-height:100%;margin:0;opacity:0;pointer-events:none}
+@keyframes hxtop{from,to{height:calc(100vh - 210px);overflow:hidden}}
+@supports not (overflow-anchor:auto){@media screen{.tr~.panel,.cr:not(:first-of-type):checked~.ch{animation:hxtop .06s}}}
+/* a link in the text to something in another tab */
+label.xl{color:var(--link);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 
-/* ---- contents: shortcut row on narrow screens, side rail on wide ones ---- */
-.toc{position:sticky;top:0;z-index:10;margin:0 0 24px;padding:8px 0;background:var(--ground);background-attachment:fixed;box-shadow:inset 0 -1px 0 var(--line2)}
-@supports (-webkit-touch-callout:none){.tabbar,.toc{background:color-mix(in srgb,var(--ground-solid) 78%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}}
-.tabs .toc{top:52px}
-.toch{display:none}
-.toc ul{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;list-style:none;margin:0;padding:0 2px}
-.toc li.sub{display:none}
-.toc a{display:block;max-width:240px;overflow:hidden;text-overflow:ellipsis;padding:6px 13px;border-radius:999px;background:var(--ctrl-bg);color:var(--ctrl-ink);font-size:13.5px;font-weight:600;line-height:1.3;text-decoration:none;white-space:nowrap}
+/* ---- contents: chapters on narrow screens, side rail on wide ones ---- */
+/* 1.5.1: on a narrow screen each top-level entry is a chapter: its button shows that part alone, All shows everything. */
+.toc,.toch{display:none}
+.col{position:relative}
+.cr,.chaps,.chnext{display:none}
+@media screen and (max-width:1199px){
+.cr{display:block}
+.tabs .cr{top:-52px}
+.chaps{position:sticky;top:0;z-index:10;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 24px;padding:8px 2px;background:var(--ground);background-attachment:fixed;box-shadow:inset 0 -1px 0 var(--line2)}
+.tabs .chaps{top:48px}
+.chaps label,.chnext label{flex:none;display:block;max-width:240px;overflow:hidden;text-overflow:ellipsis;padding:7px 14px;border-radius:999px;background:var(--ctrl-bg);color:var(--ctrl-ink);font-size:13.5px;font-weight:600;line-height:1.3;white-space:nowrap;cursor:pointer;-webkit-user-select:none;user-select:none}
+.chaps label:hover{background:var(--hover);color:var(--strong)}
+.ch{display:none}
+.cr:first-of-type:checked~.ch{display:block}
+.cr:not(:first-of-type):checked~.ch>.chnext{display:flex;justify-content:flex-end;margin:22px 0}
+.chnext label{max-width:100%;padding:10px 18px;background:var(--accent);color:var(--accent-ink)}
+.ch>h2.group:first-child,.ch>.sl:first-child .sh{margin-top:8px}}
+@media screen and (max-width:700px){.tabbar label{max-width:52vw;overflow:hidden;text-overflow:ellipsis}}
+@supports (-webkit-touch-callout:none){.tabbar,.chaps{background:color-mix(in srgb,var(--ground-solid) 78%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}}
+.toc ul{list-style:none;margin:0;padding:0}
+.toc a{display:block;padding:6px 12px;border-radius:12px;color:var(--muted);font-size:13.5px;font-weight:500;line-height:1.3;text-decoration:none}
+.toc li.sub a{padding-left:26px;font-size:13px}
 .toc a:hover{background:var(--hover);color:var(--strong)}
 @media (min-width:1200px){
 main:has(.lay){max-width:1220px}
 .lay{display:grid;grid-template-columns:230px minmax(0,1fr);gap:44px;align-items:start}
-.toc,.tabs .toc{top:24px;margin:0;padding:0;background:none;box-shadow:none;max-height:calc(100vh - 48px);overflow:auto}
+.toc{display:block;position:sticky;top:24px;max-height:calc(100vh - 48px);overflow:auto}
 .tabs .toc{top:76px;max-height:calc(100vh - 100px)}
-.toch{display:block;margin:0 0 10px 12px;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
-.toc ul{display:block;overflow:visible;padding:0}
-.toc li.sub{display:block}
-.toc a{max-width:none;padding:6px 12px;border-radius:12px;background:none;color:var(--muted);font-weight:500;white-space:normal}
-.toc li.sub a{padding-left:26px;font-size:13px}
-.toc a:hover{background:var(--hover);color:var(--strong)}}
+.toch{display:block;margin:0 0 10px 12px;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}}
 @supports (scroll-target-group:auto){.toc ul{scroll-target-group:auto}.toc a:target-current{background:var(--accent-soft);color:var(--strong)}}
 
 /* ---- sections ---- */
 section{background:var(--card);box-shadow:var(--shadow);border-radius:20px;padding:24px 26px;margin:0 0 18px}
+/* In a long document (60 blocks or more: the page says data-long) sections are drawn as they come near the screen, which
+   keeps it quick. Not in Safari, which would jump while scrolling back up; and not while a picture is open, because it
+   has to cover the whole window. */
+@supports (overflow-anchor:auto){@media screen{[data-long] :is(main,.panel,.col,.ch)>section{content-visibility:auto;contain-intrinsic-size:auto 420px}[data-long] section:has(.zoom[open]){content-visibility:visible!important}}}
+section.unk{background:none;box-shadow:inset 0 0 0 1.5px var(--line2);color:var(--muted)}.unk p{margin:0 0 8px}
 section>h2{font-size:19px;line-height:1.35;font-weight:700;letter-spacing:-.005em;margin:0 0 14px}
 section>:last-child,.rich>:last-child{margin-bottom:0}
 h2.group{font-size:25px;line-height:1.25;font-weight:700;letter-spacing:-.015em;margin:46px 0 16px}
-.col>h2.group:first-child,.panel>h2.group:first-of-type,.hxbar+h2.group{margin-top:8px}
+.col>h2.group:first-child,.ch:first-of-type>h2.group:first-child,.panel>h2.group:first-of-type,.hxbar+h2.group{margin-top:8px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}.row2>section{margin-bottom:0;min-width:0}
 @media (max-width:720px){.row2{grid-template-columns:1fr}}
 
@@ -272,15 +296,15 @@ details.about{margin-top:24px;border:0;padding:0;font-size:14px;color:var(--mute
 /* ---- print: always light, everything shown ---- */
 @page{margin:16mm}
 @media print{
-body{font-size:11pt;background:#fff;color:#000}main,main:has(.lay){max-width:none;padding:0}
-.hxbar,.hxprog,.tabbar,.toc,details.about,.cph{display:none!important}
+body::before{display:none}body{font-size:11pt;background:#fff;color:#000}main,main:has(.lay){max-width:none;padding:0}
+.hxbar,.hxprog,.tabbar,.toc,.chaps,.chnext,details.about,.cph{display:none!important}
 .lay{display:block}
 h1{font-size:22pt}h1,h2{break-after:avoid}
 section{box-shadow:none;border:1px solid #ccc;padding:12pt 14pt;margin-bottom:10pt}
 section>h2,h2.group{break-after:avoid}
 section.callout,section.quote,.stat,.cmpc,.fb{break-inside:avoid}
 section.callout,section.quote{border:0}
-.panel{display:block!important}.ptitle{display:block;font-size:16pt;margin:16pt 0 8pt}
+.panel,.ch{display:block!important}.ptitle{display:block;font-size:16pt;margin:16pt 0 8pt}
 .callout,.checks li::before,.checks li::after,.chip,.status,.bt i,.cn,.steps>li::after,.fb,.stat,.cards>li,.cmpc{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 a.dl{display:none}a{text-decoration:none}
 .rich a[href^="http"]::after{content:" (" attr(href) ")";font-size:9pt;word-break:break-all}

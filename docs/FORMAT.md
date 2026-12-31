@@ -75,7 +75,7 @@ Each attachment's bytes appear **once**, in the page, as a `data:` link on an el
 
 ## Tabs
 
-With two or more tabs, a bar of links `#t-ID` switches panels using only CSS (`:target`). Printing shows every tab.
+With two or more tabs, a bar of labels tied to radio buttons switches panels using only CSS. (Until 1.5 they were links and `:target`, which the iPhone file preview ignores.) On narrow screens the contents list becomes a row of chapters that works the same way. Printing shows every tab and every chapter.
 
 ## AI Notes and the Revision Log
 
@@ -106,4 +106,4 @@ The **Revision Log** button shows each revision: who made it, what it changed an
 
 ## Stability
 
-Version 1 is the first public version. Additions that old readers can safely ignore raise `spec` (1.1 added identity, revisions and AI Notes; 1.2 added report blocks and title-area settings; 1.3 added the design-standard stylesheet, themes, the embedded font, contents beside the page and six blocks; 1.4 added headings, quotes and inline code to text blocks; 1.5 added slides, bar colours and logo rows). Software that does not know a block type leaves it out when it saves, so open files that use new blocks in software of the same version or newer. Changes that old readers cannot understand will increase `version`; software must not save over a file whose `version` it does not know. The editor keeps reading earlier versions. Software older than 1.1 does not know the 1.1 fields and drops them if it saves a 1.1 file.
+Version 1 is the first public version. Additions that old readers can safely ignore raise `spec` (1.1 added identity, revisions and AI Notes; 1.2 added report blocks and title-area settings; 1.3 added the design-standard stylesheet, themes, the embedded font, contents beside the page and six blocks; 1.4 added headings, quotes and inline code to text blocks; 1.5 added slides, bar colours and logo rows). Software must keep a block whose type it does not know: write it back unchanged, in place, with the files it uses, and leave `spec` at the higher number while such a block is present. The editor and `helix.py` do this since 1.5.1; earlier versions dropped such blocks. Unknown settings inside a known block are not kept, so software should warn before saving a file whose `spec` is higher than its own. Changes that old readers cannot understand will increase `version`; software must not save over a file whose `version` it does not know. The editor keeps reading earlier versions. Software older than 1.1 does not know the 1.1 fields and drops them if it saves a 1.1 file.

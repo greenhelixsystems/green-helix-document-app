@@ -94,7 +94,7 @@ with sync_playwright() as p:
     check("Present on a slide in the document starts presenting from it", pg.evaluate("location.hash") == "#slide-6" and vis("#slide-6 .sc"))
     pg.goto(url + "#r-1"); pg.wait_for_timeout(300)
     check("the title slide's heading is hidden in the document view (the page title shows it)", pg.evaluate("document.getElementById('r-1').getBoundingClientRect().height") < 1)
-    pg.click(".hxbar .hxpres"); pg.wait_for_timeout(500)
+    pg.click(".hxbar a.hxpres"); pg.wait_for_timeout(500)
     check("the Present button in the tool row starts at slide 1", pg.evaluate("location.hash") == "#slide-1" and vis("#slide-1 .sc"))
     # printing
     pg.goto(url + "#slide-1"); pg.wait_for_timeout(300)

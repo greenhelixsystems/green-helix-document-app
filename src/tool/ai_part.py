@@ -52,6 +52,8 @@ def light_load(data):
 def block_text(b, assets):
     """The readable text of a block, for sizes, previews and diffs."""
     t = b["type"]
+    if not _known(b):
+        return "\n".join(_deep_strings(dict((k, v) for k, v in b.items() if k not in ("id", "type")), []))
     if t == "heading":
         return b["text"]
     if t == "slide":
@@ -126,7 +128,7 @@ def outline(path):
         bl = []
         for b in t["blocks"]:
             text = block_text(b, assets)
-            e = {"id": b["id"], "type": b["type"], "title": trim(b["text"] if b["type"] == "heading" else b["title"]), "chars": len(text)}
+            e = {"id": b["id"], "type": b["type"], "title": _title(b), "chars": len(text)}
             pre = re.sub(r"\s+", " ", trim(text))
             if b["type"] != "heading" and pre:
                 e["preview"] = pre[:100] + ("\u2026" if len(pre) > 100 else "")
@@ -214,7 +216,7 @@ def get_blocks(path, ids, focus=False, as_md=False):
     for t, i, b in _each_block(doc):
         if b["id"] in pick:
             if as_md:
-                title = trim(b["text"] if b["type"] == "heading" else b["title"])
+                title = _title(b)
                 body = "" if b["type"] == "heading" else _ex_body(b, assets, paths)
                 blocks.append("<!-- block %s (%s)%s -->\n" % (b["id"], b["type"], ", do not change" if b["id"] in protect else "")
                               + (("## " if b["type"] == "heading" else "### ") + title + "\n\n" if title else "") + body)
@@ -303,6 +305,8 @@ def apply_patch(doc, assets, patch, base_dir=".", ids=None):
         kind = op.get("op")
         if kind == "set":
             _t, _i, b = _find_block(d, op.get("id"))
+            if not _known(b):
+                raise ValueError("op %d: block %s was made with a newer version of Helix (type %s); get the newer helix.py to change it" % (k + 1, b["id"], b["type"]))
             fields = op.get("fields") if isinstance(op.get("fields"), dict) else dict((x, y) for x, y in op.items() if x not in ("op", "id"))
             for x, y in fields.items():
                 if x in ("id", "type"):
@@ -395,6 +399,9 @@ def patch_document(path, patch, base_dir=".", out=None, allow_protected=False, f
             lg.setdefault("review", env["humanReview"])
         patch["log"] = lg
     m = doc["meta"]
+    if m.get("spec") and not force:
+        raise ValueError("this file was made with Helix %s, newer than this tool (%s). Patching it here could lose settings this tool does not know: "
+                         "get the newer helix.py, or use --force" % (m["spec"], SPEC))
     base = content_hash(doc, assets)
     if patch.get("doc") and patch["doc"] != m["id"]:
         raise ValueError("this patch is for document %s, but the file is %s" % (patch["doc"], m["id"]))

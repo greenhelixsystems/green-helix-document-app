@@ -186,6 +186,8 @@ def _ex_paras(t):
 
 def _ex_body(b, assets, paths):
     t = b["type"]
+    if not _known(b):
+        return "*This part was made with a newer version of Helix (block type " + _ex_plain(t) + ") and is not shown here.*"
     if t == "stats":
         return "\n".join("- " + " ".join(x for x in ["**" + _ex_plain(trim(it["value"])) + "**" if trim(it["value"]) else "", _ex_plain(trim(it["label"])),
                                                     "(" + _ex_plain(trim(it["note"])) + ")" if trim(it["note"]) else ""] if x)
@@ -306,6 +308,9 @@ def gather_files(doc, assets):
             if b["type"] == "files":
                 for id_ in b["items"]:
                     add("files", id_)
+            if not _known(b):
+                for id_ in _carried(b, doc, assets):
+                    add("files", id_)
     return order, paths
 
 
@@ -348,7 +353,7 @@ def doc_to_markdown(doc, assets, paths):
                     L.append("\n>\n".join("> " + ("**Speaker notes:** " if i == 0 else "") + p for i, p in enumerate(sn)))
                 continue
             body = _ex_body(b, assets, paths)
-            title = hd(base + (2 if seen else 1), trim(b["title"])) if trim(b.get("title", "")) else ""
+            title = hd(base + (2 if seen else 1), _title(b)) if _title(b) else ""
             if title:
                 L.append(title)
             if body:
@@ -423,7 +428,7 @@ def spec_from_document(doc, assets, paths):
     if doc.get("ai"):
         out["ai"] = doc["ai"]
     out.update({"title": doc["title"], "subtitle": doc["subtitle"], "options": op,
-                "tabs": [{"id": t["id"], "title": t["title"], "blocks": [bk(b) for b in t["blocks"]]} for t in doc["tabs"]]})
+                "tabs": [{"id": t["id"], "title": t["title"], "blocks": [bk(b) for b in t["blocks"] if _known(b)]} for t in doc["tabs"]]})
     if m["log"]:
         out["log"] = m["log"]
     return out
@@ -450,7 +455,7 @@ def unpack(path, outdir):
     with open(os.path.join(outdir, "spec.json"), "w", encoding="utf-8", newline="") as fh:
         json.dump(spec_from_document(doc, assets, paths), fh, ensure_ascii=False, indent=2)
         fh.write("\n")
-    return {"files": len(order), "missing": missing, "bad": bad}
+    return {"files": len(order), "missing": missing, "bad": bad, "newer": len(unknown_blocks(doc))}
 
 
 # ---------------------------------------------------------------------------
@@ -678,6 +683,11 @@ def check_document(text):
         problems.append("the file is %s, over the 25 MB limit" % fmt_size(size))
     if data.get("format") == "helix" and isinstance(data.get("version"), (int, float)) and not isinstance(data.get("version"), bool) and data["version"] > FORMAT_VERSION:
         notes.append("format version %s is newer than this tool, so only the safety checks apply; it can be read but not patched" % data["version"])
+    newer = newer_spec(data.get("spec")) if data.get("format") == "helix" else ""
+    un = unknown_blocks(doc)
+    if newer or un:
+        notes.append("made with %s%s: get the newer helix.py before changing it" % ("Helix " + newer + ", newer than this tool (" + SPEC + ")" if newer else "a newer version of Helix",
+                     "; %d block(s) this tool does not know are kept as they are" % len(un) if un else ""))
     if data.get("format") == "helix" and data.get("spec"):
         stored = data.get("rev").get("hash") if isinstance(data.get("rev"), dict) else None
         try:
@@ -686,6 +696,8 @@ def check_document(text):
             normalised = True
         if not (isinstance(stored, str) and re.fullmatch(_HASH, stored)):
             notes.append("no revision hash saved; tools add one when they next write the file")
+        elif stored != content_hash(doc, assets) and newer:
+            notes.append("it has settings this tool does not know, so its revision hash could not be checked")
         elif stored != content_hash(doc, assets):
             problems.append("the content does not match its revision hash: it was changed by hand, or written by software that does not compute the hash"
                             " canonically" + (" (the data block is also not in canonical form; run helix.py hash for details)" if normalised else ""))
@@ -708,6 +720,28 @@ def check_document(text):
     return problems, notes
 
 
+def refresh(path, out=None):
+    """1.5.1: draw the page again with this version's layout. The content, id, revision, hash and log stay as they are."""
+    text = open(path, encoding="utf-8").read()
+    problems, _notes = check_document(text)
+    if problems:
+        raise ValueError("%s was not refreshed: %s" % (path, problems[0]))
+    doc, assets, _missing, _bad, _r, data = read_document(text)
+    if data.get("format") != "helix" or doc["meta"].get("spec") or data.get("version") != FORMAT_VERSION:
+        raise ValueError("%s was not refreshed: it was made with %s version of Helix" % (path, "an older draft" if data.get("format") != "helix" else "a newer"))
+    before = content_hash(doc, assets)
+    html = render(doc, assets, None if doc["options"]["footer"]["date"] else _guess_today(text))
+    d2, a2 = read_document(html)[:2]
+    if content_hash(d2, a2) != before or d2["meta"]["rev"] != doc["meta"]["rev"]:
+        raise ValueError("%s was not refreshed: its content would have changed" % path)
+    target = out or path
+    tmp = target + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="") as fh:
+        fh.write(html)
+    os.replace(tmp, target)
+    return "%s has the Helix %s page layout; its content and version (%s) are unchanged" % (target, GENERATOR.rsplit(" ", 1)[-1], doc["meta"]["rev"]["label"])
+
+
 def _guess_today(text):
     m = re.search(r"Updated ((?:%s) \d{1,2}, \d{4})" % "|".join(_MONTHS), text)
     if m:
@@ -727,6 +761,9 @@ USAGE = """helix.py - build, unpack and check Helix documents (single-file, scri
       Write content.md, spec.json, SHA256SUMS.txt and the original files (files/, images/).
   python helix.py check document.helix.html
       Verify the document: no scripts, security policy intact, files match their fingerprints, page matches data.
+  python helix.py refresh document.helix.html [more files...] [-o out.helix.html]
+      Give a file made with an older version the current page layout (phone tabs, speed, slide controls). Its content,
+      version and fingerprint stay the same. Without -o the file itself is updated.
   python helix.py md notes.md
       Print the HTML that a Markdown block would produce for this file.
 
@@ -796,8 +833,16 @@ def main(argv):
             res = unpack(args[0], args[1])
             for b in res["bad"]:
                 print("WARNING: %s does not match its saved fingerprint" % b)
+            if res["newer"]:
+                print("NOTE: %d block(s) made with a newer version of Helix are not in content.md or spec.json; use a newer helix.py, or patch this file" % res["newer"])
             print("OK: wrote content.md, spec.json and %d file(s) to %s" % (res["files"], args[1]))
             return 1 if res["bad"] or res["missing"] else 0
+        if cmd == "refresh" and args:
+            if opts.get("-o") and len(args) > 1:
+                raise ValueError("-o works with one file at a time")
+            for p in args:
+                print("OK: " + refresh(p, opts.get("-o")))
+            return 0
         if cmd == "check" and len(args) == 1 and "--json" in flags:
             problems, notes = check_document(open(args[0], encoding="utf-8").read())
             emit({"ok": not problems, "problems": problems, "notes": notes})

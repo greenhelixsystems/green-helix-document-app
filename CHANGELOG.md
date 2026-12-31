@@ -2,6 +2,32 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [semantic versioning](https://semver.org/).
 
+## [1.5.1] - 2026-12-31
+
+Fixes. The content format is unchanged: the data block still says `"spec": "1.5"`, and every file keeps its content, version and fingerprint. The page around the data is laid out differently, so files get these fixes when they are next saved, or with `helix.py refresh`.
+
+### Fixed
+- **Tabs and contents on iPhone and iPad:** they did nothing when a file was opened in the Files app, Mail or Messages, because that preview ignores links inside a page. Tabs are now switches, like the theme buttons, and need no links. On narrow screens the contents row is now chapters: All, or one part at a time, with a Next button at the end of each.
+- **Present and Read view on phones** work in that preview too.
+- **Pauses in long documents:** going to a section or changing tab made the browser check the whole document again. In a 23 MB, 1,007-block document on a slowed-down computer, a jump went from about 340 ms to 90 ms and a tab change from about 980 ms to 210 ms.
+- **The Next button on slides** moved with the length of the slide title and the Notes button. The slide menu button now has a fixed width, long titles are cut short, and every control stays in its place.
+- **Changing tab from far down a page** starts the new tab at its top.
+
+- **Embedded in the Dashboard:** each click logged a harmless error in the browser console. It no longer does.
+
+### Files from newer versions
+- A block type this version does not know is now kept exactly as it is, in its place and with its files. Earlier versions dropped it without a word. The page shows a short note in its place, and the editor shows a card that can be moved, copied or deleted.
+- The editor says when a file was made with a newer Helix, and asks before saving over it. `helix.py check` notes it, and `patch` refuses such a file unless `--force` is given.
+
+### helix.py
+- `refresh` gives older files the current page layout without changing their content, version, fingerprint or log.
+
+### Known limit
+- A web address ending in a section's id (`file.helix.html#s-...`) opens at that section only when it is in the first tab. Links inside the document to another tab still open it.
+
+### For apps that write Helix files
+`"spec"` stays `"1.5"` and the generator line says `1.5.1`. The page markup changed (guide section 12): tabs are `<input type="radio" class="tr">` with `<label for>` in the tab bar; contents also come as chapters (`<input type="radio" class="cr">`, `<nav class="chaps">`, `<div class="ch">`, `<p class="chnext">`); a link in the text to another tab is `<label class="xl" for>`; decks have a checkbox `hx-fl` with labels; `<html>` may carry `data-long`; an unknown block is `<section class="unk">`. An app that checks the page against a list of allowed elements needs `input` (radio and checkbox, with `type`, `class`, `name`, `id`, `checked`) and `label` (`for`, `class`) inside `<main>`. Keep blocks whose type you do not know. New test suite `tests/test_v151.py`.
+
 ## [1.5.0] - 2026-12-18
 
 Presentations. A Helix file can now be a slide deck as well as a document: the same single file, still with no scripts, read as a long document or presented one 16:9 slide per screen. The data block says `"spec": "1.5"`; files without slides look exactly as before.

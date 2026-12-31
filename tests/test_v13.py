@@ -133,8 +133,9 @@ with sync_playwright() as p:
     ctx.close()
 
     pg = b.new_page(viewport={"width": 390, "height": 800}); pg.goto("file://" + T + "/main.helix.html")
-    check("phone: the contents become a row of shortcuts with only top-level entries", pg.evaluate("()=>getComputedStyle(document.querySelector('.toc ul')).display") == "flex"
-          and pg.evaluate("()=>[...document.querySelectorAll('.toc li.sub')].every(e=>getComputedStyle(e).display=='none')"))
+    check("phone: the contents become a row of shortcuts with only top-level entries", pg.evaluate("()=>getComputedStyle(document.querySelector('.chaps')).display") == "flex"
+          and pg.evaluate("()=>getComputedStyle(document.querySelector('.toc')).display") == "none"
+          and pg.locator(".chaps label").count() == 1 + len({e for e in pg.evaluate("()=>[...document.querySelectorAll('.toc li:not(.sub)')].map(e=>e.textContent)")}), pg.evaluate("()=>[...document.querySelectorAll('.chaps label')].map(e=>e.textContent)"))
     check("phone: no sideways scrolling", pg.evaluate("document.documentElement.scrollWidth<=window.innerWidth+1"))
     check("copy-ready text selects all of itself on a click", pg.evaluate("()=>getComputedStyle(document.querySelector('.copy pre')).userSelect") == "all")
     pg.close()

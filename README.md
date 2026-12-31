@@ -4,7 +4,7 @@ Make one file that holds a whole deliverable: written sections, tables, checklis
 
 These files are called **Helix documents** and end in `.helix.html`. The editor that makes them is a single HTML file you can keep, run offline, or install on a phone.
 
-**Version 1.5.** Open source: code under Apache-2.0, written material under CC BY 4.0 (see [NOTICE.md](NOTICE.md)).
+**Version 1.5.1.** Open source: code under Apache-2.0, written material under CC BY 4.0 (see [NOTICE.md](NOTICE.md)).
 
 ## Try it
 
@@ -51,6 +51,7 @@ python tools/helix.py outline Report_v1.helix.html        # id, version, AI Note
 python tools/helix.py get Report_v1.helix.html --focus    # just the sections the AI Notes point to
 python tools/helix.py patch Report_v1.helix.html patch.json   # change blocks by id -> Report_v1.1.helix.html
 python tools/helix.py diff Report_v1.helix.html Report_v1.1.helix.html
+python tools/helix.py refresh Report_v1.helix.html          # an older file gets the current page layout; content and version unchanged
 python tools/helix.py return-check --doc Report_v1.1.helix.html --base Report_v1.helix.html   # reads the report inside the file
 ```
 

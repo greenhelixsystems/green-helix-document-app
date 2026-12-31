@@ -2,7 +2,7 @@ import base64, hashlib, html as htmllib, json, os, re, urllib.parse, zipfile
 from playwright.sync_api import sync_playwright
 
 from common import *
-short_ver = ".".join(open(os.path.join(str(ROOT), "VERSION")).read().strip().split(".")[:2])
+short_ver = open(os.path.join(str(ROOT), "VERSION")).read().strip(); short_ver = short_ver[:-2] if short_ver.endswith(".0") else short_ver
 T = work("v10")
 os.makedirs(T, exist_ok=True)
 ok = []

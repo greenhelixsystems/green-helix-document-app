@@ -13,7 +13,8 @@ from PIL import Image, ImageDraw
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 P = lambda *a: os.path.join(ROOT, *a)
 VERSION = open(P("VERSION")).read().strip()
-SHORT = ".".join(VERSION.split(".")[:2])
+# 1.5.0 is written 1.5; a fix release keeps its last number, because the page layout may differ from the release before it.
+SHORT = VERSION[:-2] if VERSION.endswith(".0") else VERSION
 rd = lambda p: open(p, encoding="utf-8").read()
 OUTPUTS = {}  # path (relative to ROOT, with /) -> bytes
 
@@ -31,7 +32,7 @@ def minify_css(css):
 
 DOC_CSS_MIN = minify_css(rd(P("src", "doc.css")))
 # 1.5: the slide layer, added only to files that have Slide blocks. P in src/slides.css is the present-view condition.
-PRES = ":root:is(:has(.sl:target),[data-view=present]:not(:has(:target)))"
+PRES = ":root:is(:has(.sl:target),:not(:has(:target)):is([data-view=present]:not(:has(.hxfl:checked)),:not([data-view=present]):has(.hxfl:checked)))"
 
 
 def slide_css():
@@ -148,7 +149,7 @@ if r.returncode:
     sys.exit("node failed: " + r.stderr)
 C = json.loads(r.stdout)
 gen = re.search(r'content="(Green Helix Document Editor [0-9.]+)"', ed).group(1)
-ver = int(re.search(r"\{format:'helix',version:(\d+),spec:SPEC", ed).group(1))
+ver = int(re.search(r"\{format:'helix',version:(\d+),spec:", ed).group(1))
 lit = lambda x: json.dumps(x, ensure_ascii=True)
 tool_head = '''#!/usr/bin/env python3
 """helix.py - build, unpack and check Helix documents.

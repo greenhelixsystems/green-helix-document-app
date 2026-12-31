@@ -120,6 +120,34 @@ with sync_playwright() as p:
     for c, j, r in bad[:4]: print("     IN", repr(c)[:140], "\n     JS", repr(j)[:140], "\n     PY", repr(r)[:140])
     SAN_BAD = len(bad)
 
+    srng = random.Random(int(os.environ.get("SEED", "1115")) + 2); stirred = [0, 0]
+    def stir(html):
+        if srng.random() < .4: return html
+        dc, aa, _m, _b, _r, _d = hlx.read_document(html)
+        bl = [x for t in dc["tabs"] for x in t["blocks"]]; ids = list(aa)
+        def val(n):
+            c = srng.choice(["s", "n", "f", "a", "o", "b", "z", "i"] if n else ["s", "n", "b"])
+            if c == "s": return srng.choice(["", "txt", "<b> & \u2028", "é😀", "a" * 24])
+            if c == "n": return srng.choice([0, 1, -5, 1.5, 0.1, 1e-7, 0.00001234, 2.0, 1e21, 123456789012345678901, 5e-324, 1.7976931348623157e308, -0.0, 100.25])
+            if c == "f": return val(0)
+            if c == "a": return [val(n - 1) for _ in range(srng.randint(0, 3))]
+            if c == "o": return dict((srng.choice(["k", "b", "10", "2", "zé", "constructor"] + ids), val(n - 1)) for _ in range(srng.randint(0, 4)))
+            if c == "b": return srng.choice([True, False])
+            return None if c == "z" or not ids else srng.choice(ids)
+        for _ in range(srng.randint(0, 2)):
+            u = {"id": "a" + "".join(srng.choice("abc123") for _ in range(12)), "type": srng.choice(["hologram", "chart", "x<y", "constructor", " "])}
+            if srng.random() < .8: u["title"] = srng.choice(["", "New <part>", " T ", 7, None])
+            if srng.random() < .3: u["half"] = srng.choice([True, False, 1, 0, "", "x"])
+            for _j in range(srng.randint(0, 4)): u[srng.choice(["data", "by", "9", "1", "opts", "z"])] = val(3)
+            t = srng.choice(dc["tabs"]); t["blocks"].insert(srng.randint(0, len(t["blocks"])), hlx._plain(u)); stirred[0] += 1
+        if len(dc["tabs"]) > 1 and bl:
+            for x in bl:
+                if x["type"] == "markdown" and srng.random() < .5:
+                    x["md"] += "\n\n[go **there**](#%s) and [x](#nowhere)" % srng.choice(["t-" + srng.choice(dc["tabs"])["id"], "s-" + srng.choice(bl)["id"]]); stirred[1] += 1
+        if srng.random() < .5: dc["meta"]["spec"] = "1.12"
+        dc["meta"]["rev"]["hash"] = hlx.content_hash(dc, aa)
+        return hlx.render(dc, aa, hlx._guess_today(html))
+
     # 2. built by Python, reopened and re-saved by the editor: must be byte-identical
     ident = 0; n_spec = int(os.environ.get("NSPEC", "160")); first_bad = None; rng = random.Random(int(os.environ.get("SEED", "1115")) + 1); kinds = set(); md_same = 0; md_bad = None
     for k in range(n_spec):
@@ -131,6 +159,8 @@ with sync_playwright() as p:
             check("spec %d builds" % k, False, repr(e)); continue
         if problems:
             continue
+        # 1.5.1: put in links between tabs, and parts of a type this version does not know
+        html = stir(html)
         ed = editor(html)
         if ed == html: ident += 1
         elif first_bad is None: first_bad = (k, spec, html, ed)
@@ -138,6 +168,7 @@ with sync_playwright() as p:
         if hlx.doc_to_markdown(d_, a_, pth) == page.evaluate("window.__pde.toMd()"): md_same += 1
         elif md_bad is None: md_bad = (k, hlx.doc_to_markdown(d_, a_, pth), page.evaluate("window.__pde.toMd()"))
     check("%d random specs: Python-built file == editor reopen+save, byte for byte" % n_spec, ident == n_spec, "%d/%d" % (ident, n_spec))
+    check("the random files had parts from a newer version and links between tabs", stirred[0] > n_spec // 4 and stirred[1] > 3, stirred)
     check("%d random specs: the Markdown export is identical in the editor and helix.py" % n_spec, md_same == n_spec, "%d/%d" % (md_same, n_spec))
     if md_bad:
         k, p_, e_ = md_bad; i = next((i for i in range(min(len(p_), len(e_))) if p_[i] != e_[i]), 0); print("   md spec", k, "\n   PY", repr(p_[max(0, i - 80):i + 120]), "\n   ED", repr(e_[max(0, i - 80):i + 120]))

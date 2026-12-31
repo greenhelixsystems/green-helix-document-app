@@ -7,7 +7,9 @@
 /* ---- read view (the long read) ---- */
 .sbar{display:contents}.sc{display:none}
 .sh{margin:46px 0 16px;position:relative}
-.col>.sl:first-child .sh{margin-top:8px}
+.ch:nth-of-type(1)>.sl:first-child .sh,.col>.sl:first-child .sh{margin-top:8px}
+/* 1.5.1: on phones, Present and Read view are one switch (a hidden checkbox), because links do nothing in the iPhone file preview */
+.hxph{display:none!important}
 .slabel{margin:0 0 6px;font-size:11.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-text)}
 .sh h2{font-size:25px;line-height:1.25;font-weight:700;letter-spacing:-.015em;margin:0;padding-right:110px}
 .slead{margin:8px 0 0;font-size:17px;line-height:1.5;color:var(--muted)}
@@ -32,8 +34,8 @@ details.snotes>summary{font-size:15px}
 P .l-title .sh{height:auto;overflow:visible}
 P .snotes .sn-r{display:none}P .snotes .sn-p{display:inline}
 /* ---- present view ---- */
-P .pre,P .tabbar,P .ptitle{display:none}
-P .tabs .panel{display:block}
+P .pre,P .tabbar,P .ptitle,P .chaps,P .chnext{display:none!important}
+P .tabs .panel,P .ch{display:block!important;animation:none}
 P .lay,P main:has(.lay) .lay{display:block}
 P{scroll-snap-type:y mandatory;scroll-padding:0}
 P main,P main:has(.lay){max-width:none;margin:0;padding:0}
@@ -141,17 +143,19 @@ P .l-statement .sb .rich,P .l-statement .quote blockquote{font-size:calc(var(--u
 P .l-statement .stat b{font-size:calc(var(--u) * 6)}
 
 /* ---- controls under each slide ---- */
-P .sbar{display:flex;justify-content:center;width:calc(var(--u) * 100);padding:12px 0 14px;position:relative;gap:8px;align-items:center}
+/* fixed places: Next stays put whatever the length of the title and whether or not the slide has notes (1.5.1) */
+P .sbar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);width:calc(var(--u) * 100);padding:12px 0 14px;position:relative;gap:8px;align-items:center}
 P .sc{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px}
 .sc .hxbtn{border:0;cursor:pointer}
 .sc .hxbtn::before{display:none}
 .sc .off{opacity:.38;pointer-events:none}
 .sc .snext{background:var(--accent);color:var(--accent-ink)}
 .sc .snext:hover{background:var(--accent-deep);color:var(--accent-ink)}
-.scount{min-width:58px;text-align:center;font-size:13.5px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.scount{width:64px;flex:none;text-align:center;font-size:13.5px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
 .sc details{position:static;border:0;padding:0}
 .sc details>summary::after{display:none}
-.sj>summary{max-width:300px}
+P .sbar>.sc{grid-column:2}P .sbar>.snotes{grid-column:3;justify-self:start}
+.sj>summary{width:300px;justify-content:space-between}
 .sj>summary span{overflow:hidden;text-overflow:ellipsis}
 .sjp,.snp{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);width:min(560px,92vw);max-height:min(62vh,560px);overflow:auto;z-index:25;background:var(--pop);box-shadow:var(--pop-shadow);border-radius:16px;padding:10px;font-size:15px;line-height:1.55;color:var(--ink)}
 .sjp ol{list-style:none;margin:0;padding:0;counter-reset:sj}
@@ -180,6 +184,8 @@ P .snp .sn-h{display:block;margin:0 0 8px;font-size:11px;font-weight:700;letter-
 
 /* ---- phones: slides become stacked cards ---- */
 @media (max-width:700px){
+/* a phone that followed a link to a place (so links work there) keeps the link buttons; the rest use the switch */
+:root:not(:has(:target)) .hxd{display:none!important}:root:not(:has(:target)) .hxph{display:inline-flex!important}
 P{scroll-snap-type:y proximity;--u:calc((100vw - 24px) / 56)}
 P .sl{height:auto;min-height:0;padding:10px 12px 0;grid-template-rows:auto auto}
 P .sf{aspect-ratio:auto;min-height:0;width:100%;padding:calc(var(--u) * 3) calc(var(--u) * 2.6)}
@@ -190,7 +196,7 @@ P .flow{display:block}
 P .flow>li+li::before{content:"\2193";position:static;display:block;transform:none;text-align:center;padding:calc(var(--u) * .4) 0}
 P .gallery img{height:calc(var(--u) * 16)}
 P .shint,P .sj,P .sth{display:none}
-P .sc{flex-wrap:nowrap;gap:6px}P .sbar{gap:6px;flex-wrap:wrap}P .sc .hxbtn,P details.snotes>summary{padding:6px 11px;font-size:13px}}
+P .sc{flex-wrap:nowrap;gap:6px}P .sbar{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}P .sc .hxbtn,P details.snotes>summary{padding:6px 11px;font-size:13px}}
 
 /* ---- print ---- */
 @page hxslide{size:338.67mm 190.5mm;margin:0}
@@ -200,7 +206,7 @@ details.snotes{break-inside:avoid}
 P{scroll-snap-type:none;--u:3.3867mm}
 P body{background:var(--ground-solid)}
 P main,P main:has(.lay){padding:0}
-P .sbar{display:none}
+P .sbar{display:none!important}
 P .sl{page:hxslide;display:block;width:338.67mm;height:190.5mm;padding:0;break-after:page;break-inside:avoid;overflow:hidden}
 P .sf{width:338.67mm;height:190.5mm;aspect-ratio:auto;border-radius:0;box-shadow:none;border:0;background:radial-gradient(70% 80% at 100% 0%,var(--accent-soft),transparent 70%),linear-gradient(var(--card),var(--card)),var(--ground-solid)}
 P .l-section .sf{background:radial-gradient(90% 100% at 0% 100%,var(--accent-soft),transparent 70%),radial-gradient(60% 70% at 100% 0%,var(--accent-soft),transparent 70%),linear-gradient(var(--card),var(--card)),var(--ground-solid)}

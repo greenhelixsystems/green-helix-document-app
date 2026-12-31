@@ -2,7 +2,7 @@ import hashlib, json, os, re, zipfile
 from playwright.sync_api import sync_playwright
 
 from common import *
-short_ver = ".".join(open(os.path.join(str(ROOT), "VERSION")).read().strip().split(".")[:2])
+short_ver = open(os.path.join(str(ROOT), "VERSION")).read().strip(); short_ver = short_ver[:-2] if short_ver.endswith(".0") else short_ver
 T = work("v8")
 os.makedirs(T, exist_ok=True)
 LOGO = INPUTS + "/logo.png"

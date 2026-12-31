@@ -246,7 +246,7 @@ A document with one tab may use `"blocks": [...]` at the top level instead of `"
 | Field | Meaning |
 |---|---|
 | `title`, `subtitle` | The main heading and the optional line under it. |
-| `options.toc` | `true` (the default when you build) adds contents to each tab with at least two titled sections: a list beside the document on wide screens, a row of shortcuts at the top on narrow ones. In newer Chrome the list highlights the section being read. |
+| `options.toc` | `true` (the default when you build) adds contents to each tab with at least two titled sections: a list beside the document on wide screens; on narrow ones a row of chapters (All, then one per top-level entry) that shows one part at a time, with Next at the end of each. In newer Chrome the list highlights the section being read. |
 | `options.theme` | `dark` or `light` (shown as "White"). Leave it out for the default, `green` (Green Helix). Readers can switch between the three themes in the file itself; this sets the one it opens in. New in 1.3. |
 | `options.accent` | Kept for older files. Since 1.3 the themes set the colours and this has no effect. |
 | `options.status` | `draft`, `review` (shown as "For review") or `final`. Shown as a small label above the title. Empty for none. |
@@ -457,6 +457,10 @@ Prefer `text` (plain) or `markdown` over `html`. They are simpler and cannot go 
 
 A file made by an older editor passes with a note that its layout was not compared. `check --json` gives the same result as JSON.
 
+**Older files:** `python helix.py refresh document.helix.html` gives a file the current page layout (it takes several files at once; `-o` writes a new file instead). Its content, id, version, fingerprint and log stay the same.
+
+**Newer files:** if `check` says the file was made with a newer Helix than this tool, get the newer guide or `helix.py` before changing it. `patch` refuses such a file unless you add `--force`, because settings this version does not know would be lost. Blocks of an unknown type are always kept.
+
 Files made before version 1.0 used the extension `.hlx.html` and the identifier `"format":"hlx"`. The editor and `helix.py` still read them; saving one in the editor writes the current format.
 
 Then confirm yourself:
@@ -500,6 +504,7 @@ Commands:
 python helix.py build spec.json output.helix.html [--no-shrink]
 python helix.py unpack document.helix.html outfolder
 python helix.py check document.helix.html
+python helix.py refresh document.helix.html [more files...] [-o out.helix.html]
 python helix.py md notes.md
 python helix.py outline document.helix.html
 python helix.py get document.helix.html ID [ID...] [--focus] [--md]
@@ -624,11 +629,15 @@ The simplest reliable path is to produce a spec and run `helix.py build`, or ope
 | bar tone | `<div class="br k-TONE">` when the item has a tone |
 | logos | `<div class="gallery logos">` (after `one` for a single image) when `style` is `logos` |
 | contents | `<div class="lay"><nav class="toc" aria-label="Contents"><p class="toch">Contents</p><ul><li><a href="#s-ID">..</a></li><li class="sub">..</li></ul></nav><div class="col">blocks</div></div>` in each tab with two or more entries |
+| chapters | inside `<div class="col">` when there are two or more top-level entries: `<input type="radio" class="cr" name="c-TAB" id="c-TAB-0" checked>` and one more radio per chapter (`c-TAB-1`, `c-TAB-2`...), then `<nav class="chaps" aria-label="Sections"><label for="c-TAB-0">All</label><label for="c-TAB-1">Name</label>...</nav>`, then each chapter's blocks in `<div class="ch">`, ending with `<p class="chnext"><label for="c-TAB-3">Next: Name →</label></p>` except in the last. `TAB` is the tab's id. A chapter starts at each top-level entry; blocks before the first are a chapter called `Start`; two half-width blocks side by side share one, named `A · B`. Shown below 1200 px, where the contents list is hidden |
+| unknown block | `<section class="unk" id="s-ID">` with the title if there is one, one sentence saying the part was made with a newer version, and a download link for each file only that block uses |
 
 - Two neighbouring blocks that both have `half` set share a `<div class="row2">`.
 - All text is escaped (`&`, `<`, `>`, `"`). A block with nothing to show produces no HTML but stays in the data block.
-- With two or more tabs, each tab is `<div class="panel" id="t-ID">` and a tab bar of links `#t-ID` switches between them using only CSS.
-- In a file with slides, the contents list (titled "Slides") links each slide's heading `#r-N`, with each label or section as a group; the tool row gets `<a class="hxbtn hxpres" href="#slide-1">Present</a>` after the AI Notes and Revision Log; the slide stylesheet `SLIDE_CSS` follows `DOC_CSS`; and `<html>` gets `data-view="present"` when `options.view` is `present`. The present view applies while a slide is the link target, or when the file opens with `data-view="present"` and no link target.
+- With two or more tabs, the page has one radio per tab (`<input type="radio" class="tr" name="hx-tab" id="k-ID">`, the first one checked), then `<nav class="tabbar" aria-label="Tabs">` with a `<label for="k-ID">` for each, then each tab as `<div class="panel" id="t-ID">`. A short rule after the stylesheet (`tab_css` in `helix.py`) shows the panel whose radio is checked. Before 1.5.1 tabs were links to `#t-ID`; the iPhone and iPad file preview ignores links inside a page, and in long documents each jump made the browser check the whole page again.
+- A link in the text to `#t-ID`, or to a block in another tab, is written as `<label class="xl" for="k-ID">` and opens that tab. A link to a block in the same tab stays a link. A web address ending in `#s-ID` scrolls to that block only when it is in the first tab.
+- `<html>` gets `data-long` when the document has 60 blocks or more: sections are then drawn as they come near the screen, which keeps long documents quick.
+- In a file with slides, the contents list (titled "Slides") links each slide's heading `#r-N`, with each label or section as a group; the tool row gets `<a class="hxbtn hxpres" href="#slide-1">Present</a>` after the AI Notes and Revision Log, with a checkbox `hx-fl` and a label that do the same job on phones; the slide stylesheet `SLIDE_CSS` follows `DOC_CSS`; and `<html>` gets `data-view="present"` when `options.view` is `present`. The present view applies while a slide is the link target, or, with no link target, when the file opens with `data-view="present"`; the checkbox `hx-fl` turns that around.
 
 ### Themes, font and the page
 
