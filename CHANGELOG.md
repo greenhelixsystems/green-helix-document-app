@@ -12,7 +12,6 @@ Fixes. The content format is unchanged: the data block still says `"spec": "1.5"
 - **Pauses in long documents:** going to a section or changing tab made the browser check the whole document again. In a 23 MB, 1,007-block document on a slowed-down computer, a jump went from about 340 ms to 90 ms and a tab change from about 980 ms to 210 ms.
 - **The Next button on slides** moved with the length of the slide title and the Notes button. The slide menu button now has a fixed width, long titles are cut short, and every control stays in its place.
 - **Changing tab from far down a page** starts the new tab at its top.
-
 - **Embedded in the Dashboard:** each click logged a harmless error in the browser console. It no longer does.
 
 ### Files from newer versions
